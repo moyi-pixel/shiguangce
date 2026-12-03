@@ -7,9 +7,13 @@ export function getAlipay(): AlipaySdk {
     const appId = process.env.ALIPAY_APP_ID;
     const privateKey = process.env.ALIPAY_PRIVATE_KEY;
     const alipayPublicKey = process.env.ALIPAY_ALIPAY_PUBLIC_KEY;
-    const unfilled = [appId, privateKey, alipayPublicKey].some(
-      (v) => !v || v.startsWith("填入")
-    );
+    const unfilled =
+      !appId ||
+      !privateKey ||
+      !alipayPublicKey ||
+      appId.startsWith("填入") ||
+      privateKey.startsWith("填入") ||
+      alipayPublicKey.startsWith("填入");
     if (unfilled) {
       throw new Error(
         "支付宝密钥未配置：请登录 open.alipay.com 沙箱环境，把 APPID、应用私钥（非 Java/PKCS8）、支付宝公钥填入 .env.local"
