@@ -1,10 +1,13 @@
-import type { CSSProperties, ReactElement } from "react";
+import type { CSSProperties, ReactElement, ReactNode } from "react";
 
 /**
  * 场景插画库：纯 SVG 手绘，治愈系扁平卡通风 + 动态壁纸式微动效。
  * 每套带情绪适配区间，生成管道按 scene 关键词 + curve 匹配。
  * 渐变 id 均带唯一前缀，避免同页多 SVG 冲突。
  * 动效类（ill-*）定义在 globals.css，全部只动 transform/opacity。
+ * 拟真约定：云鸟/窗外景用单向漂移带（Band，错位副本无缝循环），
+ * 雨用整组下落的雨幕（RainBand），摩天轮座舱用 ill-counter 反转保持吊挂，
+ * 炊烟用错峰 ill-puff 接力，室内灯光不闪、无风窗帘不摆。
  */
 
 export interface SceneArt {
@@ -45,31 +48,100 @@ function Sparkle({
   );
 }
 
-/** 卡通云朵 */
+/** 卡通云朵（自身不动，放进 Band 里单向漂移） */
 function Cloud({
   x,
   y,
   s = 1,
   o = 0.92,
   color = "#ffffff",
-  className,
-  style,
 }: {
   x: number;
   y: number;
   s?: number;
   o?: number;
   color?: string;
-  className?: string;
-  style?: CSSProperties;
 }) {
   return (
     <g transform={`translate(${x} ${y}) scale(${s})`} opacity={o}>
-      <g className={className} style={style}>
-        <ellipse cx="0" cy="0" rx="46" ry="16" fill={color} />
-        <ellipse cx="-20" cy="-10" rx="24" ry="13" fill={color} />
-        <ellipse cx="16" cy="-12" rx="21" ry="12" fill={color} />
-        <ellipse cx="40" cy="-4" rx="18" ry="10" fill={color} />
+      <ellipse cx="0" cy="0" rx="46" ry="16" fill={color} />
+      <ellipse cx="-20" cy="-10" rx="24" ry="13" fill={color} />
+      <ellipse cx="16" cy="-12" rx="21" ry="12" fill={color} />
+      <ellipse cx="40" cy="-4" rx="18" ry="10" fill={color} />
+    </g>
+  );
+}
+
+/** 单向漂移带：内容复制一份错位拼接，向左匀速平移，无缝循环 */
+function Band({
+  dist,
+  duration,
+  delay,
+  children,
+}: {
+  dist: number;
+  duration: string;
+  delay?: string;
+  children: ReactNode;
+}) {
+  return (
+    <g
+      className="ill-traverse"
+      style={{ "--traverse-x": `${-dist}px`, animationDuration: duration, animationDelay: delay } as CSSProperties}
+    >
+      {children}
+      <g transform={`translate(${dist} 0)`}>{children}</g>
+    </g>
+  );
+}
+
+/** 连绵雨幕：一组雨丝 + 错位副本，整组沿风向匀速下落，循环不断线 */
+function RainBand({
+  seed = 0,
+  count,
+  fx,
+  fy,
+  segLen,
+  stroke,
+  strokeWidth,
+  opacity,
+  duration,
+}: {
+  seed?: number;
+  count: number;
+  fx: number;
+  fy: number;
+  segLen: number;
+  stroke: string;
+  strokeWidth: number;
+  opacity: number;
+  duration: string;
+}) {
+  const unit = Math.hypot(fx, fy);
+  const sx = ((segLen * fx) / unit).toFixed(1);
+  const sy = ((segLen * fy) / unit).toFixed(1);
+  const lines = (prefix: string) =>
+    Array.from({ length: count }).map((_, i) => {
+      const x = ((i * 137 + seed * 71) % 600) + ((i * 29) % 13);
+      const y = (i * 211 + seed * 113) % 360;
+      return (
+        <path
+          key={`${prefix}${i}`}
+          d={`M${x} ${y} l${sx} ${sy}`}
+          stroke={stroke}
+          strokeWidth={strokeWidth}
+          strokeLinecap="round"
+        />
+      );
+    });
+  return (
+    <g opacity={opacity} fill="none">
+      <g
+        className="ill-fall"
+        style={{ animationDuration: duration, "--fall-x": `${fx}px`, "--fall-y": `${fy}px` } as CSSProperties}
+      >
+        {lines("a")}
+        <g transform={`translate(${-fx} ${-fy})`}>{lines("b")}</g>
       </g>
     </g>
   );
@@ -134,30 +206,37 @@ function NightHills() {
         <rect x="118" y="264" width="40" height="32" rx="2" fill="#2e3866" />
         <path d="M112 264 L138 246 L164 264 Z" fill="#3d4880" />
         <rect x="150" y="242" width="8" height="14" rx="2" fill="#2e3866" />
-        <path d="M154 240 q-6 -10 0 -16 q6 -6 2 -12" stroke="#c9cef2" strokeWidth="2.4" fill="none" opacity="0.45" strokeLinecap="round" className="ill-smoke" />
+        {/* 炊烟：错峰小团接力上升消散 */}
+        <g fill="#c9cef2">
+          {[0, -1.1, -2.2].map((d, i) => (
+            <circle
+              key={i}
+              cx="154"
+              cy="240"
+              r="3.2"
+              className="ill-puff"
+              style={{ animationDelay: `${d}s`, "--puff-o": "0.45", "--puff-x": "5px", "--puff-y": "-30px" } as CSSProperties}
+            />
+          ))}
+        </g>
         <rect x="126" y="274" width="11" height="12" rx="1.5" fill="#ffd98a" />
         <path d="M131.5 274 v12 M126 280 h11" stroke="#2e3866" strokeWidth="1.6" />
         <g className="ill-glow">
           <circle cx="131.5" cy="280" r="12" fill="#ffd98a" opacity="0.1" />
         </g>
       </g>
-      {/* 萤火虫 */}
-      <g className="ill-bob">
-        <circle cx="220" cy="312" r="4" fill="#d9f7a1" opacity="0.15" />
-        <circle cx="220" cy="312" r="1.6" fill="#e9ffbc" opacity="0.9" />
-      </g>
-      <g className="ill-bob" style={{ animationDelay: "-0.9s", animationDuration: "4.2s" }}>
-        <circle cx="262" cy="300" r="3.4" fill="#d9f7a1" opacity="0.13" />
-        <circle cx="262" cy="300" r="1.3" fill="#e9ffbc" opacity="0.8" />
-      </g>
-      <g className="ill-bob" style={{ animationDelay: "-1.8s" }}>
-        <circle cx="300" cy="322" r="3" fill="#d9f7a1" opacity="0.12" />
-        <circle cx="300" cy="322" r="1.2" fill="#e9ffbc" opacity="0.7" />
-      </g>
-      <g className="ill-bob" style={{ animationDelay: "-2.6s", animationDuration: "4.6s" }}>
-        <circle cx="508" cy="308" r="3.4" fill="#d9f7a1" opacity="0.12" />
-        <circle cx="508" cy="308" r="1.3" fill="#e9ffbc" opacity="0.75" />
-      </g>
+      {/* 萤火虫（游走 + 明灭） */}
+      {[
+        { cx: 220, cy: 312, t: "7.2s", d: "0s", g: "2.8s" },
+        { cx: 262, cy: 300, t: "8.4s", d: "-2.1s", g: "3.4s" },
+        { cx: 300, cy: 322, t: "6.6s", d: "-4.3s", g: "2.4s" },
+        { cx: 508, cy: 308, t: "7.8s", d: "-5.6s", g: "3.1s" },
+      ].map((f, i) => (
+        <g key={i} className="ill-wander" style={{ animationDuration: f.t, animationDelay: f.d }}>
+          <circle cx={f.cx} cy={f.cy} r="4" fill="#d9f7a1" opacity="0.14" />
+          <circle cx={f.cx} cy={f.cy} r="1.5" fill="#e9ffbc" opacity="0.9" className="ill-glow" style={{ animationDuration: f.g }} />
+        </g>
+      ))}
     </svg>
   );
 }
@@ -223,30 +302,30 @@ function CityNight() {
         <path d="M474.5 166 l1.5 3 l3 -1 Z M479 165 l2.5 2.5 l2.5 -2 Z" />
         <path d="M461 176 q-8 2 -6 9" stroke="#141637" strokeWidth="2.4" fill="none" strokeLinecap="round" />
       </g>
-      {/* 窗灯 */}
+      {/* 窗灯：亮度高低错落，稳定不闪 */}
       <g fill="#ffd98a">
         <rect x="70" y="166" width="7" height="9" rx="1" opacity="0.95" />
-        <rect x="88" y="190" width="7" height="9" rx="1" opacity="0.7" className="ill-flicker" />
+        <rect x="88" y="190" width="7" height="9" rx="1" opacity="0.7" />
         <rect x="70" y="220" width="7" height="9" rx="1" opacity="0.8" />
         <rect x="212" y="156" width="7" height="9" rx="1" opacity="0.9" />
-        <rect x="230" y="186" width="7" height="9" rx="1" opacity="0.75" className="ill-flicker" style={{ animationDelay: "-2.3s" }} />
+        <rect x="230" y="186" width="7" height="9" rx="1" opacity="0.75" />
         <rect x="212" y="220" width="7" height="9" rx="1" opacity="0.65" />
         <rect x="266" y="176" width="7" height="9" rx="1" opacity="0.9" />
         <rect x="292" y="206" width="7" height="9" rx="1" opacity="0.7" />
         <rect x="328" y="126" width="7" height="9" rx="1" opacity="0.95" />
-        <rect x="350" y="158" width="7" height="9" rx="1" opacity="0.7" className="ill-flicker" style={{ animationDelay: "-4.1s" }} />
+        <rect x="350" y="158" width="7" height="9" rx="1" opacity="0.7" />
         <rect x="328" y="196" width="7" height="9" rx="1" opacity="0.8" />
         <rect x="410" y="146" width="7" height="9" rx="1" opacity="0.85" />
         <rect x="432" y="178" width="7" height="9" rx="1" opacity="0.65" />
-        <rect x="410" y="212" width="7" height="9" rx="1" opacity="0.9" className="ill-flicker" style={{ animationDelay: "-5.6s" }} />
+        <rect x="410" y="212" width="7" height="9" rx="1" opacity="0.9" />
         <rect x="460" y="196" width="7" height="9" rx="1" opacity="0.7" />
         <rect x="552" y="216" width="7" height="9" rx="1" opacity="0.9" />
         <rect x="576" y="246" width="7" height="9" rx="1" opacity="0.6" />
         <rect x="170" y="136" width="7" height="9" rx="1" opacity="0.8" />
       </g>
-      {/* 亮着的电视（冷光） */}
+      {/* 亮着的电视（屏幕噪点微闪，冷光） */}
       <g>
-        <rect x="112" y="214" width="9" height="10" rx="1" fill="#9be7ff" opacity="0.9" />
+        <rect x="112" y="214" width="9" height="10" rx="1" fill="#9be7ff" opacity="0.9" className="ill-shimmer" style={{ animationDuration: "1.8s" }} />
         <g className="ill-glow" style={{ animationDuration: "3.4s" }}>
           <rect x="106" y="208" width="21" height="22" rx="4" fill="#9be7ff" opacity="0.12" />
         </g>
@@ -287,27 +366,24 @@ function RainStreet() {
         </g>
         <g fill="#ffd98a">
           <rect x="404" y="114" width="13" height="18" rx="2" opacity="0.9" />
-          <rect x="442" y="146" width="13" height="18" rx="2" opacity="0.75" className="ill-flicker" />
+          <rect x="442" y="146" width="13" height="18" rx="2" opacity="0.75" />
           <rect x="460" y="222" width="13" height="18" rx="2" opacity="0.85" />
-          <rect x="534" y="168" width="11" height="16" rx="2" opacity="0.7" className="ill-flicker" style={{ animationDelay: "-3.4s" }} />
+          <rect x="534" y="168" width="11" height="16" rx="2" opacity="0.7" />
         </g>
         <rect x="422" y="188" width="13" height="18" rx="2" fill="#9be7ff" opacity="0.8" />
       </g>
-      {/* 后层雨 */}
-      <g stroke="#e8f0f2" strokeWidth="1.3" strokeLinecap="round" opacity="0.25">
-        {Array.from({ length: 18 }).map((_, i) => {
-          const x = 20 + ((i * 67) % 580);
-          const y = 26 + ((i * 53) % 240);
-          return (
-            <path
-              key={i}
-              d={`M${x} ${y} l-5 20`}
-              className="ill-rain"
-              style={{ animationDelay: `${-i * 0.21}s`, animationDuration: "2.1s" }}
-            />
-          );
-        })}
-      </g>
+      {/* 后层雨（细、慢） */}
+      <RainBand
+        seed={1}
+        count={26}
+        fx={-84}
+        fy={360}
+        segLen={22}
+        stroke="#e8f0f2"
+        strokeWidth={1.3}
+        opacity={0.25}
+        duration="1.6s"
+      />
       {/* 路灯 */}
       <g>
         <g className="ill-glow" style={{ animationDuration: "5.2s" }}>
@@ -351,21 +427,18 @@ function RainStreet() {
         <path d="M310 322 l20 -12 l0 12 Z" fill="#e3dccb" />
       </g>
       <ellipse cx="470" cy="324" rx="30" ry="6" fill="#dfe9ec" opacity="0.16" />
-      {/* 前层大雨 */}
-      <g stroke="#eef4f6" strokeWidth="1.8" strokeLinecap="round" opacity="0.38">
-        {Array.from({ length: 16 }).map((_, i) => {
-          const x = 50 + ((i * 83) % 560);
-          const y = 60 + ((i * 97) % 250);
-          return (
-            <path
-              key={i}
-              d={`M${x} ${y} l-7 28`}
-              className="ill-rain"
-              style={{ animationDelay: `${-i * 0.17}s`, animationDuration: "1.4s" }}
-            />
-          );
-        })}
-      </g>
+      {/* 前层雨（粗、快） */}
+      <RainBand
+        seed={2}
+        count={18}
+        fx={-84}
+        fy={360}
+        segLen={30}
+        stroke="#eef4f6"
+        strokeWidth={1.8}
+        opacity={0.38}
+        duration="0.9s"
+      />
     </svg>
   );
 }
@@ -378,45 +451,54 @@ function TrainWindow() {
           <stop offset="0" stopColor="#bfe3f2" />
           <stop offset="1" stopColor="#eef7e6" />
         </linearGradient>
+        <clipPath id="tw-win">
+          <rect x="80" y="42" width="440" height="230" rx="24" />
+        </clipPath>
       </defs>
       <rect width="600" height="360" fill="#4b4237" />
       {/* 车厢壁细节 */}
       <path d="M0 20 H600" stroke="#5b5145" strokeWidth="3" opacity="0.7" />
       <rect x="250" y="8" width="100" height="14" rx="7" fill="#443c31" />
       <rect x="255" y="10" width="90" height="10" rx="5" fill="#57503f" opacity="0.6" />
-      {/* 窗外风景 */}
-      <rect x="80" y="42" width="440" height="230" rx="24" fill="url(#tw-sky)" />
-      <g>
-        <Cloud x={210} y={86} s={0.9} o={0.95} className="ill-drift" />
-        <Cloud x={430} y={112} s={0.7} o={0.8} className="ill-drift" style={{ animationDelay: "-3.5s", animationDuration: "11s" }} />
-        <g stroke="#7a9bb8" strokeWidth="2.4" fill="none" strokeLinecap="round" className="ill-drift" style={{ animationDelay: "-2s", animationDuration: "12s" }}>
-          <path d="M330 70 q8 -9 16 0 q8 -9 16 0" />
-          <path d="M150 130 q6 -7 12 0 q6 -7 12 0" />
-        </g>
-        <path d="M80 196 Q200 172 320 192 T520 184 V272 H80 Z" fill="#9ec27b" />
-        <path d="M80 230 Q220 210 340 228 T520 220 V272 H80 Z" fill="#c9dd8f" />
-        <path d="M80 252 Q260 234 520 250 V272 H80 Z" fill="#7ba86a" />
-        {/* 圆顶小树 */}
-        <g>
-          <circle cx="150" cy="204" r="9" fill="#5d8a58" />
-          <rect x="148" y="210" width="4" height="8" fill="#6b5a43" />
-          <circle cx="410" cy="212" r="11" fill="#699860" />
-          <rect x="407.5" y="219" width="5" height="9" fill="#6b5a43" />
-          <circle cx="470" cy="204" r="7" fill="#5d8a58" />
-          <rect x="468" y="209" width="4" height="7" fill="#6b5a43" />
-        </g>
-        {/* 干草垛 */}
-        <g fill="#e3d9a2">
-          <path d="M280 244 a14 10 0 0 1 28 0 Z" />
-          <path d="M320 250 a11 8 0 0 1 22 0 Z" opacity="0.9" />
-        </g>
-        {/* 动态模糊线 */}
-        <g stroke="#ffffff" strokeWidth="3" strokeLinecap="round" opacity="0.5">
-          <path d="M120 214 h48" className="ill-streak" />
-          <path d="M330 242 h60" className="ill-streak" style={{ animationDelay: "-0.7s" }} />
-          <path d="M440 264 h44" className="ill-streak" style={{ animationDelay: "-1.3s" }} />
-          <path d="M210 186 h36" className="ill-streak" style={{ animationDelay: "-1.9s" }} />
-        </g>
+      {/* 窗外风景：行进中的火车，远景慢、近景快分层滚动 */}
+      <g clipPath="url(#tw-win)">
+        <rect x="80" y="42" width="440" height="230" fill="url(#tw-sky)" />
+        <Band dist={440} duration="52s">
+          <Cloud x={210} y={86} s={0.9} o={0.95} />
+          <Cloud x={430} y={112} s={0.7} o={0.8} />
+        </Band>
+        <Band dist={440} duration="76s" delay="-24s">
+          <g stroke="#7a9bb8" strokeWidth="2.4" fill="none" strokeLinecap="round">
+            <path d="M330 70 q8 -9 16 0 q8 -9 16 0" />
+            <path d="M150 130 q6 -7 12 0 q6 -7 12 0" />
+          </g>
+        </Band>
+        {/* 远山（最慢） */}
+        <Band dist={440} duration="34s">
+          <path d="M80 190 Q200 168 320 190 T520 190 V272 H80 Z" fill="#9ec27b" />
+        </Band>
+        {/* 中景田地 + 树 */}
+        <Band dist={440} duration="20s">
+          <g>
+            <path d="M80 220 Q200 202 320 220 T520 220 V272 H80 Z" fill="#c9dd8f" />
+            <circle cx="150" cy="210" r="9" fill="#5d8a58" />
+            <rect x="148" y="216" width="4" height="8" fill="#6b5a43" />
+            <circle cx="410" cy="216" r="11" fill="#699860" />
+            <rect x="407.5" y="223" width="5" height="9" fill="#6b5a43" />
+            <circle cx="470" cy="208" r="7" fill="#5d8a58" />
+            <rect x="468" y="213" width="4" height="7" fill="#6b5a43" />
+          </g>
+        </Band>
+        {/* 近景草坡 + 干草垛（最快） */}
+        <Band dist={440} duration="11s">
+          <g>
+            <path d="M80 250 Q260 234 520 250 V272 H80 Z" fill="#7ba86a" />
+            <g fill="#e3d9a2">
+              <path d="M280 250 a14 10 0 0 1 28 0 Z" />
+              <path d="M320 254 a11 8 0 0 1 22 0 Z" opacity="0.9" />
+            </g>
+          </g>
+        </Band>
       </g>
       {/* 窗框 + 高光 */}
       <rect x="80" y="42" width="440" height="230" rx="24" fill="none" stroke="#37312a" strokeWidth="13" />
@@ -426,15 +508,19 @@ function TrainWindow() {
       {/* 座椅 */}
       <path d="M0 360 Q40 322 120 342 Q170 352 176 360 Z" fill="#2e2a24" />
       <path d="M14 344 Q60 322 118 338" stroke="#443d33" strokeWidth="3" fill="none" opacity="0.8" />
-      {/* 小桌板 + 咖啡 */}
+      {/* 小桌板 + 咖啡（热气三缕错峰升腾） */}
       <rect x="352" y="298" width="248" height="15" rx="7.5" fill="#5b5145" />
       <rect x="352" y="298" width="248" height="5" rx="2.5" fill="#6d6354" opacity="0.7" />
       <g>
         <path d="M438 298 q3 -20 12 -20 q9 0 12 20" fill="none" stroke="#e8e2d6" strokeWidth="5" />
         <rect x="444" y="280" width="24" height="19" rx="5" fill="#f6f1e7" />
         <rect x="444" y="280" width="24" height="5" rx="2.5" fill="#8a7a5e" opacity="0.5" />
-        <path d="M452 264 q4 -7 0 -11 q-4 -4 0 -8 M462 264 q4 -7 0 -11" stroke="#fff" strokeWidth="2.4" fill="none" opacity="0.55" strokeLinecap="round" className="ill-steam" />
-        <path d="M452 264 q4 -7 0 -11 q-4 -4 0 -8" stroke="#fff" strokeWidth="2.4" fill="none" opacity="0.55" strokeLinecap="round" className="ill-steam" style={{ animationDelay: "-1.3s" }} />
+        <g stroke="#fff" strokeWidth="2.4" fill="none" opacity="0.55" strokeLinecap="round">
+          {[0, -0.9, -1.8].map((d, i) => (
+            <path key={i} d="M452 264 q4 -7 0 -11 q-4 -4 0 -8" className="ill-steam" style={{ animationDelay: `${d}s` }} />
+          ))}
+          <path d="M462 264 q4 -7 0 -11" className="ill-steam" style={{ animationDelay: "-1.4s" }} />
+        </g>
         <g className="ill-bob" style={{ animationDuration: "2.8s" }}>
           <path d="M453 250 c-2 -3 2 -6 4 -3 c2 -3 6 0 4 3 c-2 3 -6 4 -8 0 Z" fill="#e8735a" opacity="0.8" />
         </g>
@@ -451,6 +537,9 @@ function WindowsillPlant() {
           <stop offset="0" stopColor="#fff8ea" />
           <stop offset="1" stopColor="#ffdfba" />
         </linearGradient>
+        <clipPath id="wp-win">
+          <rect x="60" y="30" width="480" height="250" rx="12" />
+        </clipPath>
       </defs>
       <rect width="600" height="360" fill="url(#wp-bg)" />
       {/* 墙面细点纹理 */}
@@ -461,13 +550,13 @@ function WindowsillPlant() {
         <circle cx="585" cy="320" r="1.6" />
         <circle cx="575" cy="200" r="1.3" />
       </g>
-      {/* 窗外景 */}
-      <rect x="60" y="30" width="480" height="250" rx="12" fill="#cfe8ef" />
-      <g className="ill-glow" style={{ animationDuration: "6s" }}>
-        <circle cx="430" cy="108" r="58" fill="#fff3c4" opacity="0.35" />
-      </g>
-      <circle cx="430" cy="108" r="34" fill="#fff3c4" />
-      <g className="ill-spin" style={{ animationDuration: "80s" }}>
+      {/* 窗外景：天空、太阳（光晕呼吸）、云鸟单向漂移 */}
+      <g clipPath="url(#wp-win)">
+        <rect x="60" y="30" width="480" height="250" fill="#cfe8ef" />
+        <g className="ill-glow" style={{ animationDuration: "6s" }}>
+          <circle cx="430" cy="108" r="58" fill="#fff3c4" opacity="0.35" />
+        </g>
+        <circle cx="430" cy="108" r="34" fill="#fff3c4" />
         <g stroke="#ffe9a8" strokeWidth="4" strokeLinecap="round" opacity="0.75">
           <path d="M430 56 v-12" />
           <path d="M430 160 v12" />
@@ -478,11 +567,15 @@ function WindowsillPlant() {
           <path d="M394 144 l-9 9" />
           <path d="M466 144 l9 9" />
         </g>
-      </g>
-      <Cloud x={190} y={86} s={0.85} o={0.9} className="ill-drift" />
-      <g stroke="#8fb6cf" strokeWidth="2.2" fill="none" strokeLinecap="round" className="ill-drift" style={{ animationDelay: "-4s", animationDuration: "12s" }}>
-        <path d="M120 150 q7 -8 14 0 q7 -8 14 0" />
-        <path d="M330 60 q6 -7 12 0 q6 -7 12 0" />
+        <Band dist={480} duration="58s">
+          <Cloud x={190} y={86} s={0.85} o={0.9} />
+        </Band>
+        <Band dist={480} duration="80s" delay="-30s">
+          <g stroke="#8fb6cf" strokeWidth="2.2" fill="none" strokeLinecap="round">
+            <path d="M120 150 q7 -8 14 0 q7 -8 14 0" />
+            <path d="M330 60 q6 -7 12 0 q6 -7 12 0" />
+          </g>
+        </Band>
       </g>
       {/* 串灯 */}
       <path d="M70 44 Q300 78 530 44" stroke="#a8865c" strokeWidth="2" fill="none" />
@@ -504,12 +597,12 @@ function WindowsillPlant() {
       <rect x="60" y="30" width="480" height="250" rx="12" fill="none" stroke="#b98a5a" strokeWidth="15" />
       <path d="M300 30 V280 M60 155 H540" stroke="#b98a5a" strokeWidth="10" />
       <rect x="67" y="37" width="466" height="236" rx="8" fill="none" stroke="#cf9f6e" strokeWidth="2.5" opacity="0.6" />
-      {/* 纱帘 */}
-      <g className="ill-sway-top">
+      {/* 纱帘（无风静止） */}
+      <g>
         <path d="M488 36 Q470 120 486 200 Q496 250 480 278 L532 278 Q520 200 530 120 Q536 60 532 36 Z" fill="#ffffff" opacity="0.4" />
         <path d="M500 36 Q492 140 502 278" stroke="#ffffff" strokeWidth="2" opacity="0.5" fill="none" />
       </g>
-      {/* 阳光光束 + 尘埃 */}
+      {/* 阳光光束 + 尘埃（光柱里缓缓浮沉） */}
       <polygon points="300,66 580,360 350,360" fill="#ffd98a" opacity="0.25" />
       <g fill="#ffffff" opacity="0.65">
         <circle cx="330" cy="100" r="2.5" className="ill-bob" />
@@ -559,19 +652,27 @@ function WindowsillPlant() {
         <rect x="462" y="258" width="34" height="24" rx="4" fill="#d9a05e" />
         <rect x="462" y="258" width="34" height="5" rx="2.5" fill="#eab878" />
       </g>
-      {/* 马克杯 */}
+      {/* 马克杯（热气三缕错峰） */}
       <g>
         <rect x="240" y="262" width="26" height="20" rx="4" fill="#ffffff" />
         <path d="M266 268 a7 7 0 1 1 0 10" fill="none" stroke="#ffffff" strokeWidth="3.4" />
         <circle cx="253" cy="270" r="5" fill="#8a5a3c" />
-        <path d="M247 256 q3 -5 0 -8 M259 256 q3 -5 0 -8" stroke="#fff" strokeWidth="2" fill="none" opacity="0.5" strokeLinecap="round" className="ill-steam" style={{ animationDelay: "-0.9s" }} />
-        <path d="M253 256 q3 -5 0 -8" stroke="#fff" strokeWidth="2" fill="none" opacity="0.5" strokeLinecap="round" className="ill-steam" style={{ animationDelay: "-1.8s" }} />
+        <g stroke="#fff" strokeWidth="2" fill="none" opacity="0.5" strokeLinecap="round">
+          {[0, -0.9, -1.8].map((d, i) => (
+            <path key={i} d="M253 256 q3 -5 0 -8" className="ill-steam" style={{ animationDelay: `${d}s` }} />
+          ))}
+          <path d="M247 256 q3 -5 0 -8 M259 256 q3 -5 0 -8" className="ill-steam" style={{ animationDelay: "-1.3s" }} />
+        </g>
       </g>
-      {/* 蝴蝶（轻盈上下飘） */}
+      {/* 蝴蝶（游走折线 + 左右翅扇动） */}
       <g transform="translate(268 218) rotate(-14)">
-        <g className="ill-bob" style={{ animationDuration: "2.4s" }}>
-          <path d="M0 0 q-12 -12 -16 -2 q-3 9 12 6 Z" fill="#e8735a" />
-          <path d="M0 0 q12 -12 16 -2 q3 9 -12 6 Z" fill="#f0876e" />
+        <g className="ill-wander" style={{ animationDuration: "9s" }}>
+          <g className="ill-flap-l">
+            <path d="M0 0 q-12 -12 -16 -2 q-3 9 12 6 Z" fill="#e8735a" />
+          </g>
+          <g className="ill-flap-r">
+            <path d="M0 0 q12 -12 16 -2 q3 9 -12 6 Z" fill="#f0876e" />
+          </g>
           <ellipse cx="0" cy="2" rx="1.6" ry="6" fill="#5c4a3a" />
         </g>
       </g>
@@ -594,25 +695,27 @@ function SeaDawn() {
         </linearGradient>
       </defs>
       <rect width="600" height="360" fill="url(#sd-sky)" />
-      {/* 远近两层云 */}
-      <g className="ill-drift" style={{ animationDuration: "14s" }}>
+      {/* 远近两层云（单向漂移，近层更快） */}
+      <Band dist={600} duration="90s" delay="-30s">
         <g fill="#b79ad1" opacity="0.4">
           <ellipse cx="120" cy="64" rx="70" ry="12" />
           <ellipse cx="470" cy="46" rx="60" ry="10" />
         </g>
-      </g>
-      <g className="ill-drift" style={{ animationDelay: "-4s", animationDuration: "11s" }}>
+      </Band>
+      <Band dist={600} duration="60s" delay="-10s">
         <g fill="#ffc2b0" opacity="0.75">
           <ellipse cx="180" cy="120" rx="56" ry="11" />
           <ellipse cx="206" cy="112" rx="30" ry="9" />
           <ellipse cx="420" cy="96" rx="44" ry="9" />
           <ellipse cx="396" cy="88" rx="24" ry="7" />
         </g>
-      </g>
-      <g stroke="#5c4a80" strokeWidth="2.6" fill="none" strokeLinecap="round" className="ill-drift" style={{ animationDelay: "-6s", animationDuration: "12s" }}>
-        <path d="M140 150 q9 -10 18 0 q9 -10 18 0" />
-        <path d="M220 128 q7 -8 14 0 q7 -8 14 0" />
-      </g>
+      </Band>
+      <Band dist={600} duration="42s" delay="-18s">
+        <g stroke="#5c4a80" strokeWidth="2.6" fill="none" strokeLinecap="round">
+          <path d="M140 150 q9 -10 18 0 q9 -10 18 0" />
+          <path d="M220 128 q7 -8 14 0 q7 -8 14 0" />
+        </g>
+      </Band>
       {/* 太阳与光晕 */}
       <g className="ill-glow" style={{ animationDuration: "7s" }}>
         <circle cx="300" cy="212" r="88" fill="#fff1c9" opacity="0.1" />
@@ -778,8 +881,8 @@ function Fireworks() {
           })}
         </g>
       </g>
-      {/* 摩天轮剪影（缓慢旋转） */}
-      <g className="ill-spin" style={{ animationDuration: "48s" }}>
+      {/* 摩天轮剪影（缓慢旋转；座舱反转保持吊挂） */}
+      <g className="ill-spin">
         <g stroke="#101229" fill="none">
           <circle cx="540" cy="252" r="34" strokeWidth="3" />
           <circle cx="540" cy="252" r="24" strokeWidth="1.4" opacity="0.8" />
@@ -789,11 +892,20 @@ function Fireworks() {
               <path key={i} d={`M540 252 L${540 + Math.cos(a) * 34} ${252 + Math.sin(a) * 34}`} strokeWidth="1.4" />
             );
           })}
-          {Array.from({ length: 8 }).map((_, i) => {
-            const a = (i / 8) * Math.PI * 2;
-            return <circle key={i} cx={540 + Math.cos(a) * 34} cy={252 + Math.sin(a) * 34} r="3.6" fill="#101229" stroke="none" />;
-          })}
         </g>
+        {Array.from({ length: 8 }).map((_, i) => {
+          const a = (i / 8) * Math.PI * 2;
+          const px = (540 + Math.cos(a) * 34).toFixed(1);
+          const py = (252 + Math.sin(a) * 34).toFixed(1);
+          return (
+            <g key={i} transform={`translate(${px} ${py})`}>
+              <g className="ill-counter">
+                <path d="M0 0 V3.5" stroke="#101229" strokeWidth="1.4" />
+                <rect x="-4" y="3.5" width="8" height="6.5" rx="1.5" fill="#101229" />
+              </g>
+            </g>
+          );
+        })}
       </g>
       <g stroke="#101229" fill="none">
         <path d="M540 252 L522 298 M540 252 L558 298" strokeWidth="3" />
@@ -802,7 +914,7 @@ function Fireworks() {
       <g className="ill-glow" style={{ animationDuration: "6.5s" }}>
         <circle cx="540" cy="252" r="44" fill="#ffd166" opacity="0.05" />
       </g>
-      {/* 城市剪影 */}
+      {/* 城市剪影（窗灯稳定） */}
       <g fill="#12132e">
         <rect x="0" y="288" width="88" height="72" rx="2" />
         <rect x="96" y="308" width="66" height="52" rx="2" />
@@ -814,13 +926,13 @@ function Fireworks() {
         <path d="M352 296 l10 -16 l10 16 Z" />
       </g>
       <g fill="#ffd98a" opacity="0.9">
-        <rect x="14" y="300" width="5" height="6" rx="1" className="ill-flicker" />
+        <rect x="14" y="300" width="5" height="6" rx="1" />
         <rect x="50" y="314" width="5" height="6" rx="1" />
         <rect x="112" y="320" width="5" height="6" rx="1" />
-        <rect x="190" y="310" width="5" height="6" rx="1" className="ill-flicker" style={{ animationDelay: "-2.8s" }} />
+        <rect x="190" y="310" width="5" height="6" rx="1" />
         <rect x="270" y="328" width="5" height="6" rx="1" />
         <rect x="300" y="328" width="5" height="6" rx="1" />
-        <rect x="352" y="310" width="5" height="6" rx="1" className="ill-flicker" style={{ animationDelay: "-4.9s" }} />
+        <rect x="352" y="310" width="5" height="6" rx="1" />
         <rect x="420" y="324" width="5" height="6" rx="1" />
       </g>
       <rect x="188" y="304" width="5" height="6" rx="1" fill="#9be7ff" opacity="0.85" />

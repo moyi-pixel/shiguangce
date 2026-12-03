@@ -25,100 +25,131 @@ body {
   font-family: Arial, Helvetica, sans-serif;
 }
 
-/* 插画微动效（动态壁纸感）：只动 transform / opacity，缓慢循环 */
+/* 插画动效（动态壁纸感）：只动 transform / opacity，全部缓慢循环。
+   拟真原则：云鸟单向漂移、雨幕连绵下落、座舱吊挂、炊烟接力升腾、灯光不乱闪。 */
 @media (prefers-reduced-motion: reduce) {
   [class*="ill-"] {
     animation: none !important;
   }
 }
 
+/* 单向漂移带（云、鸟、车窗外景）：内容自带错位副本，线性平移无缝循环 */
+@keyframes ill-traverse {
+  from { transform: translateX(0); }
+  to { transform: translateX(var(--traverse-x, -600px)); }
+}
+.ill-traverse { animation: ill-traverse 70s linear infinite; }
+
+/* 连绵雨幕：整组斜向匀速下落，副本错位补位，衔接不断线 */
+@keyframes ill-fall {
+  from { transform: translate(0, 0); }
+  to { transform: translate(var(--fall-x, -84px), var(--fall-y, 360px)); }
+}
+.ill-fall { animation: ill-fall 1s linear infinite; }
+
+/* 反向自转：与摩天轮同速反转，座舱始终保持吊挂朝下 */
+@keyframes ill-counter {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(-360deg); }
+}
+.ill-counter { animation: ill-counter 48s linear infinite; transform-box: fill-box; transform-origin: 50% 0%; }
+
+/* 接力烟团（炊烟）：多个小团错峰出发，上升扩散消散 */
+@keyframes ill-puff {
+  0% { transform: translate(0, 0) scale(0.55); opacity: 0; }
+  14% { opacity: var(--puff-o, 0.5); }
+  100% { transform: translate(var(--puff-x, 6px), var(--puff-y, -30px)) scale(1.45); opacity: 0; }
+}
+.ill-puff { animation: ill-puff 3.2s ease-out infinite; transform-box: fill-box; transform-origin: center; }
+
+/* 小范围游走（萤火虫、蝴蝶）：绕圈折线，不是原地起落 */
+@keyframes ill-wander {
+  0%, 100% { transform: translate(0, 0) rotate(0deg); }
+  25% { transform: translate(11px, -7px) rotate(6deg); }
+  50% { transform: translate(3px, -15px) rotate(-5deg); }
+  75% { transform: translate(-9px, -6px) rotate(4deg); }
+}
+.ill-wander { animation: ill-wander 8s ease-in-out infinite; transform-box: fill-box; transform-origin: center; }
+
+/* 蝴蝶扇翅：左右翅向身体收拢 */
+@keyframes ill-flap {
+  50% { transform: scaleX(0.45); }
+}
+.ill-flap-l, .ill-flap-r { animation: ill-flap 0.7s ease-in-out infinite; transform-box: fill-box; }
+.ill-flap-l { transform-origin: 100% 50%; }
+.ill-flap-r { transform-origin: 0% 50%; }
+
 @keyframes ill-twinkle {
   0%, 100% { opacity: 0.25; }
   50% { opacity: 1; }
 }
+.ill-twinkle { animation: ill-twinkle 3.2s ease-in-out infinite; }
+
 @keyframes ill-glow {
   0%, 100% { opacity: 0.5; }
   50% { opacity: 1; }
 }
-@keyframes ill-flicker {
-  0%, 100% { opacity: 0.95; }
-  8% { opacity: 0.6; }
-  12% { opacity: 0.95; }
-  46% { opacity: 0.95; }
-  52% { opacity: 0.7; }
-  58% { opacity: 0.95; }
-}
-@keyframes ill-drift {
-  0%, 100% { transform: translateX(0); }
-  50% { transform: translateX(16px); }
-}
+.ill-glow { animation: ill-glow 4.5s ease-in-out infinite; }
+
 @keyframes ill-bob {
   0%, 100% { transform: translateY(0); }
   50% { transform: translateY(-6px); }
 }
+.ill-bob { animation: ill-bob 3.6s ease-in-out infinite; }
+
+/* 植物叶片轻摇（微风） */
 @keyframes ill-sway {
-  0%, 100% { transform: rotate(-1.4deg); }
-  50% { transform: rotate(1.4deg); }
+  0%, 100% { transform: rotate(-1.2deg); }
+  50% { transform: rotate(1.2deg); }
 }
-@keyframes ill-rain {
-  0% { transform: translateY(-10px); opacity: 0; }
-  25% { opacity: 1; }
-  80% { opacity: 0.6; }
-  100% { transform: translateY(44px); opacity: 0; }
-}
-@keyframes ill-smoke {
-  0% { transform: translateY(0) scale(0.9); opacity: 0.5; }
-  100% { transform: translateY(-16px) scale(1.15); opacity: 0; }
-}
+.ill-sway { animation: ill-sway 5.5s ease-in-out infinite; transform-box: fill-box; transform-origin: 50% 100%; }
+
 @keyframes ill-streak {
   0% { transform: translateX(-24px); opacity: 0; }
   30%, 70% { opacity: 0.6; }
   100% { transform: translateX(24px); opacity: 0; }
 }
+.ill-streak { animation: ill-streak 2.6s linear infinite; }
+
 @keyframes ill-shimmer {
   0%, 100% { opacity: 0.3; }
   50% { opacity: 0.95; }
 }
+.ill-shimmer { animation: ill-shimmer 3.8s ease-in-out infinite; }
+
 @keyframes ill-ripple {
   0% { transform: scale(1); opacity: 0.5; }
   100% { transform: scale(1.9); opacity: 0; }
 }
+.ill-ripple { animation: ill-ripple 2.8s ease-out infinite; transform-box: fill-box; transform-origin: center; }
+
 @keyframes ill-burst {
   0%, 100% { transform: scale(0.95); opacity: 0.88; }
   50% { transform: scale(1.05); opacity: 1; }
 }
+.ill-burst { animation: ill-burst 4.2s ease-in-out infinite; transform-box: fill-box; transform-origin: center; }
+
 @keyframes ill-spin {
   to { transform: rotate(360deg); }
 }
+.ill-spin { animation: ill-spin 48s linear infinite; transform-box: fill-box; transform-origin: center; }
+
 @keyframes ill-meteor {
   0% { opacity: 0; transform: translate(0, 0); }
   4% { opacity: 0.85; }
   12% { opacity: 0; transform: translate(38px, 15px); }
   13%, 100% { opacity: 0; transform: translate(0, 0); }
 }
+.ill-meteor { animation: ill-meteor 7s linear infinite; }
+
 @keyframes ill-steam {
   0% { transform: translateY(0); opacity: 0.55; }
   100% { transform: translateY(-12px); opacity: 0; }
 }
+.ill-steam { animation: ill-steam 2.6s ease-out infinite; }
+
 @keyframes ill-rock {
   0%, 100% { transform: rotate(-2deg); }
   50% { transform: rotate(2deg); }
 }
-
-.ill-twinkle { animation: ill-twinkle 3.2s ease-in-out infinite; }
-.ill-glow { animation: ill-glow 4.5s ease-in-out infinite; }
-.ill-flicker { animation: ill-flicker 7s linear infinite; }
-.ill-drift { animation: ill-drift 9s ease-in-out infinite; }
-.ill-bob { animation: ill-bob 3.6s ease-in-out infinite; }
-.ill-sway { animation: ill-sway 5.5s ease-in-out infinite; transform-box: fill-box; transform-origin: 50% 100%; }
-.ill-sway-top { animation: ill-sway 6.5s ease-in-out infinite; transform-box: fill-box; transform-origin: 50% 0%; }
-.ill-rain { animation: ill-rain 1.6s linear infinite; }
-.ill-smoke { animation: ill-smoke 3.2s ease-out infinite; }
-.ill-streak { animation: ill-streak 2.6s ease-in-out infinite; }
-.ill-shimmer { animation: ill-shimmer 3.8s ease-in-out infinite; }
-.ill-ripple { animation: ill-ripple 2.8s ease-out infinite; transform-box: fill-box; transform-origin: center; }
-.ill-burst { animation: ill-burst 4.2s ease-in-out infinite; transform-box: fill-box; transform-origin: center; }
-.ill-spin { animation: ill-spin 70s linear infinite; transform-box: fill-box; transform-origin: center; }
-.ill-meteor { animation: ill-meteor 7s linear infinite; }
-.ill-steam { animation: ill-steam 2.6s ease-out infinite; }
 .ill-rock { animation: ill-rock 4.4s ease-in-out infinite; transform-box: fill-box; transform-origin: 50% 100%; }
