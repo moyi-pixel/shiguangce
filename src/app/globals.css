@@ -33,6 +33,13 @@ body {
   }
 }
 
+/* 位图底图缓慢推拉（kenburns）：镜头微移微缩，画面有呼吸感；底图比画布略大留位移余量 */
+@keyframes ill-kenburns {
+  0%, 100% { transform: scale(1.02) translate(0, 0); }
+  50% { transform: scale(1.07) translate(-5px, -3px); }
+}
+.ill-kenburns { animation: ill-kenburns 26s ease-in-out infinite; transform-box: fill-box; transform-origin: center; }
+
 /* 单向漂移带（云、鸟、车窗外景）：内容自带错位副本，线性平移无缝循环 */
 @keyframes ill-traverse {
   from { transform: translateX(0); }

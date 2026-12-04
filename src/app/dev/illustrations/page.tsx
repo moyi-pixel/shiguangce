@@ -5,7 +5,7 @@ export default function IllustrationsPage() {
     <div className="min-h-screen bg-zinc-50 p-8 dark:bg-zinc-950">
       <h1 className="mb-1 text-2xl font-bold tracking-tight">场景插画库 · 样稿</h1>
       <p className="mb-8 text-sm text-zinc-500">
-        7/16 套 · 纯 SVG 手绘，扁平柔和风。成品页按「场景关键词 + 情绪值」自动匹配。
+        7 套 · AI 生成位图打底 + SVG 粒子动效层。成品页按「场景关键词 + 情绪值」自动匹配。
       </p>
       <div className="grid gap-6 md:grid-cols-2">
         {SCENE_ART.map((s) => (
