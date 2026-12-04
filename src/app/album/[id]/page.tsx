@@ -186,6 +186,24 @@ export default async function AlbumPage({
           </div>
         </section>
 
+        {/* 番外小说入口 */}
+        <Link
+          href={`/album/${id}/novel`}
+          className="block rounded-3xl border border-orange-200/70 bg-white/70 p-5 transition hover:border-orange-400 hover:shadow-md dark:border-zinc-800 dark:bg-zinc-900/70"
+        >
+          <div className="flex items-center gap-4">
+            <span className="text-3xl">📖</span>
+            <div className="flex-1">
+              <p className="text-sm font-semibold">
+                番外 · 把你的一年写成小说
+              </p>
+              <p className="mt-0.5 text-xs text-zinc-500">
+                AI 网文作者已就位，主角是你，免费读第一章 →
+              </p>
+            </div>
+          </div>
+        </Link>
+
         {/* 付费墙 */}
         <footer className="space-y-6 pb-8 text-center">
           {paid ? (
@@ -200,8 +218,7 @@ export default async function AlbumPage({
               <p className="text-base font-semibold">喜欢这份年度总结吗？</p>
               <p className="text-xs leading-6 text-zinc-500">
                 预览版带水印 · 一次性 ¥1.9 解锁高清无水印长卷
-                <br />
-                并生成专属分享海报
+                <br />+ 完整番外小说 + 分享海报
               </p>
               <UnlockButton albumId={id} />
             </div>

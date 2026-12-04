@@ -30,6 +30,12 @@ export function getDb(): Database.Database {
         paid_at TEXT
       );
     `);
+    // 老库迁移：albums 补 novel 列（已存在时静默跳过）
+    try {
+      db.prepare("ALTER TABLE albums ADD COLUMN novel TEXT").run();
+    } catch {
+      // 列已存在
+    }
   }
   return db;
 }
