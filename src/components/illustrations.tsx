@@ -13,7 +13,31 @@ export interface SceneArt {
   id: string;
   label: string;
   mood: string;
+  /** 适配的情绪值区间（1~10） */
+  range: [number, number];
   Component: () => ReactElement;
+}
+
+/** 按情绪曲线挑场景图：优先取 range 覆盖该值的未用画，否则距离最近的未用画 */
+export function pickSceneIds(curve: number[], exclude?: string): string[] {
+  const pool = SCENE_ART.filter((s) => s.id !== exclude);
+  const used = new Set<string>();
+  return curve.map((m) => {
+    const scored = pool
+      .map((s) => {
+        const [lo, hi] = s.range;
+        const inRange = m >= lo && m <= hi;
+        return { s, score: inRange ? 0 : Math.min(Math.abs(m - lo), Math.abs(m - hi)) };
+      })
+      .sort((a, b) => a.score - b.score);
+    const picked = scored.find((x) => !used.has(x.s.id)) ?? scored[0];
+    used.add(picked.s.id);
+    return picked.s.id;
+  });
+}
+
+export function getSceneArt(id: string): SceneArt | undefined {
+  return SCENE_ART.find((s) => s.id === id);
 }
 
 /** 位图底图：铺满画布（略超出留缓推位移余量），可选 kenburns 缓慢推拉 */
@@ -381,11 +405,11 @@ function Fireworks() {
 }
 
 export const SCENE_ART: SceneArt[] = [
-  { id: "night-hills", label: "星空山丘 · 深夜的安宁", mood: "情绪 1-3", Component: NightHills },
-  { id: "city-night", label: "城市夜景 · 独自打拼", mood: "情绪 2-4", Component: CityNight },
-  { id: "rain-street", label: "雨天街灯 · 低谷被照亮", mood: "情绪 2-5", Component: RainStreet },
-  { id: "train-window", label: "火车窗外 · 出发与远方", mood: "情绪 5-7", Component: TrainWindow },
-  { id: "windowsill-plant", label: "窗台绿植 · 日常的小确幸", mood: "情绪 6-8", Component: WindowsillPlant },
-  { id: "sea-dawn", label: "海上日出 · 走出低谷", mood: "情绪 7-9", Component: SeaDawn },
-  { id: "fireworks", label: "烟火 · 高光时刻", mood: "情绪 8-10", Component: Fireworks },
+  { id: "night-hills", label: "星空山丘 · 深夜的安宁", mood: "情绪 1-3", range: [1, 3], Component: NightHills },
+  { id: "city-night", label: "城市夜景 · 独自打拼", mood: "情绪 2-4", range: [2, 4], Component: CityNight },
+  { id: "rain-street", label: "雨天街灯 · 低谷被照亮", mood: "情绪 2-5", range: [2, 5], Component: RainStreet },
+  { id: "train-window", label: "火车窗外 · 出发与远方", mood: "情绪 5-7", range: [5, 7], Component: TrainWindow },
+  { id: "windowsill-plant", label: "窗台绿植 · 日常的小确幸", mood: "情绪 6-8", range: [6, 8], Component: WindowsillPlant },
+  { id: "sea-dawn", label: "海上日出 · 走出低谷", mood: "情绪 7-9", range: [7, 9], Component: SeaDawn },
+  { id: "fireworks", label: "烟火 · 高光时刻", mood: "情绪 8-10", range: [8, 10], Component: Fireworks },
 ];
