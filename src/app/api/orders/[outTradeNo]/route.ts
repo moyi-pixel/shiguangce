@@ -29,9 +29,13 @@ export async function GET(
 
   if (order.status !== "paid") {
     try {
-      const tradeStatus = await queryTrade(outTradeNo);
-      if (tradeStatus === "TRADE_SUCCESS" || tradeStatus === "TRADE_FINISHED") {
-        markPaid(db, outTradeNo, order.album_id, null);
+      const queried = await queryTrade(outTradeNo);
+      if (
+        queried &&
+        (queried.tradeStatus === "TRADE_SUCCESS" ||
+          queried.tradeStatus === "TRADE_FINISHED")
+      ) {
+        markPaid(db, outTradeNo, order.album_id, queried.tradeNo);
         order.status = "paid";
       }
     } catch (err) {
@@ -39,7 +43,11 @@ export async function GET(
     }
   }
 
-  return NextResponse.json({ status: order.status });
+  return NextResponse.json({
+    status: order.status,
+    albumId: order.album_id,
+    amount: order.amount,
+  });
 }
 
 function markPaid(

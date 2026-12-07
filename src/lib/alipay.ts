@@ -16,9 +16,15 @@ export function getAlipay(): AlipaySdk {
       alipayPublicKey.startsWith("填入");
     if (unfilled) {
       throw new Error(
-        "支付宝密钥未配置：请登录 open.alipay.com 沙箱环境，把 APPID、应用私钥（非 Java/PKCS8）、支付宝公钥填入 .env.local"
+        "支付宝密钥未配置：请登录 open.alipay.com 沙箱环境，把 APPID、应用私钥、支付宝公钥填入 .env.local"
       );
     }
+    // 兼容密钥工具两种导出：PKCS8 私钥开头带算法头（BgkqhkiG…），PKCS1 无
+    const keyType: "PKCS1" | "PKCS8" = privateKey
+      .slice(0, 60)
+      .includes("BgkqhkiG9w0BAQEF")
+      ? "PKCS8"
+      : "PKCS1";
     sdk = new AlipaySdk({
       appId,
       privateKey,
@@ -26,6 +32,7 @@ export function getAlipay(): AlipaySdk {
       gateway:
         process.env.ALIPAY_GATEWAY ??
         "https://openapi-sandbox.dl.alipaydev.com/gateway.do",
+      keyType,
     });
   }
   return sdk;
@@ -64,15 +71,23 @@ export async function createPagePay(opts: {
   return getAlipay().pageExec("alipay.trade.page.pay", params);
 }
 
+export interface TradeQueryResult {
+  tradeStatus: string;
+  tradeNo: string | null;
+}
+
 /** 主动查询订单状态（轮询兜底）。交易不存在（未扫码）等业务失败时返回 null。 */
 export async function queryTrade(
   outTradeNo: string
-): Promise<string | null> {
+): Promise<TradeQueryResult | null> {
   const res = (await getAlipay().exec("alipay.trade.query", {
     bizContent: { out_trade_no: outTradeNo },
-  })) as { code?: string; tradeStatus?: string };
-  if (res?.code !== "10000") {
+  })) as { code?: string; tradeStatus?: string; tradeNo?: string };
+  if (res?.code !== "10000" || !res.tradeStatus) {
     return null;
   }
-  return res.tradeStatus ?? null;
+  return {
+    tradeStatus: res.tradeStatus,
+    tradeNo: res.tradeNo ?? null,
+  };
 }
