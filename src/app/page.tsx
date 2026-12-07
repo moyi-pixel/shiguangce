@@ -22,11 +22,19 @@ export default function Home() {
           开始我的拾光册
         </Link>
         <Link
-          href="/dev/pay"
-          className="mt-2 text-center text-xs text-zinc-400 hover:text-zinc-600"
+          href="/demo"
+          className="flex h-11 items-center justify-center rounded-full border border-orange-200 bg-white/80 text-sm text-orange-700 transition-colors hover:bg-orange-50 dark:border-zinc-700 dark:bg-zinc-900 dark:text-orange-300 dark:hover:bg-zinc-800"
         >
-          支付链路测试（沙箱，开发用）
+          先看一份示例拾光册
         </Link>
+        {process.env.NODE_ENV !== "production" && (
+          <Link
+            href="/dev/pay"
+            className="mt-2 text-center text-xs text-zinc-400 hover:text-zinc-600"
+          >
+            支付链路测试（沙箱，开发用）
+          </Link>
+        )}
       </div>
     </div>
   );

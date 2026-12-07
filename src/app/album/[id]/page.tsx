@@ -5,12 +5,16 @@ import { AlbumContent } from "@/lib/questions";
 import { getSceneArt, pickSceneIds } from "@/components/illustrations";
 import { PreviewChip, Watermark } from "@/components/Watermark";
 import { UnlockButton } from "@/components/UnlockButton";
+import ExportAlbumButton from "@/components/ExportAlbumButton";
+import { getAlbumTheme } from "@/lib/themes";
+import { resolveAvailableScenes, resolveSceneId } from "@/lib/sceneFiles";
 
 // 每本拾光册按请求实时读库，不做静态预渲染
 export const instant = false;
 
 interface AlbumRow {
   content: string;
+  style: string | null;
   paid: number;
 }
 
@@ -87,28 +91,32 @@ export default async function AlbumPage({
 }) {
   const { id } = await params;
   const row = getDb()
-    .prepare("SELECT content, paid FROM albums WHERE id = ?")
+    .prepare("SELECT content, style, paid FROM albums WHERE id = ?")
     .get(id) as AlbumRow | undefined;
   if (!row) notFound();
 
   const content = JSON.parse(row.content) as AlbumContent;
   const paid = !!row.paid;
+  const theme = getAlbumTheme(row.style);
 
-  // 长卷场景匹配：按情绪曲线挑画；夜山丘留给开场，烟火留给压轴，不参与章内匹配
-  const sceneIds = pickSceneIds(content.curve, "night-hills");
-  const heroArt = getSceneArt("night-hills");
-  const finaleArt = getSceneArt("fireworks");
+  // 长卷场景匹配：按主题图池与情绪曲线挑画（未放新图时自动回退现有图池）
+  const heroId = resolveSceneId(theme.heroScene, "night-hills");
+  const finaleId = resolveSceneId(theme.finaleScene, "fireworks");
+  const availablePool = resolveAvailableScenes(theme.scenePool);
+  const sceneIds = pickSceneIds(content.curve, heroId, availablePool);
+  const heroArt = getSceneArt(heroId);
+  const finaleArt = getSceneArt(finaleId);
 
   return (
-    <div className="flex flex-1 flex-col items-center bg-gradient-to-b from-orange-50 to-white dark:from-zinc-900 dark:to-black">
-      <main className="w-full max-w-lg space-y-12 p-5 pb-10">
-        {/* 开场：夜山丘做封面，白字压图 */}
-        <header className="relative -mx-5 overflow-hidden rounded-b-3xl">
+    <div className={`flex flex-1 flex-col items-center ${theme.pageBgClass}`}>
+      <main className="w-full max-w-lg space-y-12 p-5 pb-10 print:max-w-2xl print:space-y-8 print:py-4">
+        {/* 开场封面，白字压图 */}
+        <header className="relative -mx-5 overflow-hidden rounded-b-3xl print:mx-0 print:rounded-3xl">
           {heroArt && <heroArt.Component />}
           {!paid && <Watermark />}
           <div className="absolute inset-0 flex flex-col items-center justify-end pb-10 text-center">
             <p className="text-[10px] tracking-[0.4em] text-white/75">
-              周 年 拾 光 册
+              周 年 拾 光 册 · {theme.name}
             </p>
             <h1 className="mt-3 text-3xl font-bold leading-snug text-white drop-shadow-[0_2px_8px_rgba(0,0,0,0.55)]">
               {content.title}
@@ -116,7 +124,7 @@ export default async function AlbumPage({
             <p className="mt-2 text-sm text-white/85 drop-shadow">
               {content.subtitle}
             </p>
-            <p className="mt-6 animate-bounce text-lg text-white/70">↓</p>
+            <p className="mt-6 animate-bounce text-lg text-white/70 print:hidden">↓</p>
           </div>
         </header>
 
@@ -138,7 +146,7 @@ export default async function AlbumPage({
                 </div>
                 <div className="space-y-1.5 px-1">
                   <div className="flex items-baseline justify-between">
-                    <span className="font-mono text-xs tracking-wider text-orange-500">
+                    <span className={`font-mono text-xs tracking-wider ${theme.accentTextClass}`}>
                       第 {i + 1} 章 · {s.month}
                     </span>
                     <span className="text-xs text-rose-400">{hearts}</span>
@@ -189,7 +197,7 @@ export default async function AlbumPage({
         {/* 番外小说入口 */}
         <Link
           href={`/album/${id}/novel`}
-          className="block rounded-3xl border border-orange-200/70 bg-white/70 p-5 transition hover:border-orange-400 hover:shadow-md dark:border-zinc-800 dark:bg-zinc-900/70"
+          className={`block rounded-3xl border bg-white/70 p-5 transition hover:border-orange-400 hover:shadow-md dark:bg-zinc-900/70 print:hidden ${theme.cardBorderClass}`}
         >
           <div className="flex items-center gap-4">
             <span className="text-3xl">📖</span>
@@ -205,20 +213,20 @@ export default async function AlbumPage({
         </Link>
 
         {/* 付费墙 */}
-        <footer className="space-y-6 pb-8 text-center">
+        <footer className="space-y-6 pb-8 text-center print:hidden">
           {paid ? (
-            <div className="space-y-1">
-              <p className="text-sm font-medium text-green-600">
+            <div className="space-y-3 rounded-3xl border border-emerald-200/70 bg-white/80 p-5 dark:border-zinc-800 dark:bg-zinc-900/70">
+              <p className="text-sm font-medium text-emerald-600 dark:text-emerald-400">
                 已解锁高清无水印版
               </p>
-              <p className="text-xs text-zinc-400">分享海报导出即将上线</p>
+              <ExportAlbumButton />
             </div>
           ) : (
             <div className="space-y-4 rounded-3xl border border-orange-200/70 bg-white/70 p-6 dark:border-zinc-800 dark:bg-zinc-900/70">
               <p className="text-base font-semibold">喜欢这份年度总结吗？</p>
               <p className="text-xs leading-6 text-zinc-500">
                 预览版带水印 · 一次性 ¥1.9 解锁高清无水印长卷
-                <br />+ 完整番外小说 + 分享海报
+                <br />+ 完整番外小说 + 纪念册 PDF 导出
               </p>
               <UnlockButton albumId={id} />
             </div>

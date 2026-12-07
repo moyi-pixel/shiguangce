@@ -19,11 +19,19 @@ export interface SceneArt {
 }
 
 /** 按情绪曲线挑场景图：优先取 range 覆盖该值的未用画，否则距离最近的未用画 */
-export function pickSceneIds(curve: number[], exclude?: string): string[] {
-  const pool = SCENE_ART.filter((s) => s.id !== exclude);
+export function pickSceneIds(
+  curve: number[],
+  exclude?: string,
+  poolIds?: string[]
+): string[] {
+  const pool = SCENE_ART.filter(
+    (s) => s.id !== exclude && (!poolIds || poolIds.includes(s.id))
+  );
+  const effectivePool =
+    pool.length > 0 ? pool : SCENE_ART.filter((s) => s.id !== exclude);
   const used = new Set<string>();
   return curve.map((m) => {
-    const scored = pool
+    const scored = effectivePool
       .map((s) => {
         const [lo, hi] = s.range;
         const inRange = m >= lo && m <= hi;
@@ -404,6 +412,195 @@ function Fireworks() {
   );
 }
 
+/** 8. 春日公园（花瓣微飘 + 柔和晨光） */
+function SpringPark() {
+  return (
+    <svg viewBox="0 0 600 360" className="w-full h-auto block" role="img" aria-label="春日公园">
+      <defs>
+        <radialGradient id="spring-sun-glow" cx="50%" cy="50%" r="50%">
+          <stop offset="0%" stopColor="#fef3c7" stopOpacity="0.32" />
+          <stop offset="100%" stopColor="#fef3c7" stopOpacity="0" />
+        </radialGradient>
+      </defs>
+      <BitmapBase src="/scenes/spring-park.jpg" />
+      <ellipse cx="380" cy="70" rx="170" ry="100" fill="url(#spring-sun-glow)" className="ill-glow" />
+      {[0, 1.4, 2.8, 4.1, 5.3].map((d, i) => (
+        <g
+          key={i}
+          transform={`translate(${110 + i * 95}, ${115 + (i % 2) * 35}) rotate(${i * 35})`}
+        >
+          <path
+            d="M0,-4 C3,-4 5,-1 3,3 C1.5,5 0.5,4 0,2.5 C-0.5,4 -1.5,5 -3,3 C-5,-1 -3,-4 0,-4 Z"
+            fill="#fbcfe8"
+            className="ill-puff"
+            style={{ animationDelay: `${d}s`, "--puff-o": "0.8", "--puff-x": "28px", "--puff-y": "38px" } as CSSProperties}
+          />
+        </g>
+      ))}
+    </svg>
+  );
+}
+
+/** 9. 盛夏海风（微弱 SVG 水波微光 + 云影缓缓飘） */
+function SummerBreeze() {
+  return (
+    <svg viewBox="0 0 600 360" className="w-full h-auto block" role="img" aria-label="盛夏海风">
+      <defs>
+        <filter id="summer-water-ripple" x="0%" y="0%" width="100%" height="100%">
+          <feTurbulence
+            type="turbulence"
+            baseFrequency="0.012 0.045"
+            numOctaves={1}
+            seed={3}
+            result="noise"
+          >
+            <animate
+              attributeName="baseFrequency"
+              dur="14s"
+              values="0.012 0.045;0.015 0.055;0.012 0.045"
+              repeatCount="indefinite"
+            />
+          </feTurbulence>
+          <feDisplacementMap
+            in="SourceGraphic"
+            in2="noise"
+            scale={1.8}
+            xChannelSelector="R"
+            yChannelSelector="G"
+          />
+        </filter>
+        <clipPath id="summer-sea-clip">
+          <polygon points="180,181 600,181 600,360 390,360 295,258 215,212" />
+        </clipPath>
+      </defs>
+      <g className="ill-kenburns">
+        <image
+          href="/scenes/summer-breeze.jpg"
+          x="-12"
+          y="-8"
+          width="624"
+          height="376"
+          preserveAspectRatio="xMidYMid slice"
+        />
+        <image
+          href="/scenes/summer-breeze.jpg"
+          x="-12"
+          y="-8"
+          width="624"
+          height="376"
+          preserveAspectRatio="xMidYMid slice"
+          clipPath="url(#summer-sea-clip)"
+          filter="url(#summer-water-ripple)"
+        />
+      </g>
+      <g className="ill-traverse" style={{ "--traverse-x": "-220px" } as CSSProperties}>
+        <Cloud x={140} y={55} s={1.0} o={0.4} color="#ffffff" />
+      </g>
+    </svg>
+  );
+}
+
+/** 10. 秋日银杏（金色矢量银杏叶轻飘） */
+function AutumnGinkgo() {
+  return (
+    <svg viewBox="0 0 600 360" className="w-full h-auto block" role="img" aria-label="秋日银杏">
+      <BitmapBase src="/scenes/autumn-ginkgo.jpg" />
+      {[0.2, 1.5, 2.7, 3.9, 5.1].map((d, i) => (
+        <g
+          key={i}
+          transform={`translate(${100 + i * 98}, ${85 + (i % 3) * 22}) rotate(${-20 + i * 28})`}
+        >
+          <path
+            d="M0,5 L0,1.5 C-4.5,0.5 -6.5,-3.5 -2.5,-5.5 C-1,-4 -0.3,-3 0,-4.8 C0.3,-3 1,-4 2.5,-5.5 C6.5,-3.5 4.5,0.5 0,1.5 Z"
+            fill="#fbbf24"
+            className="ill-puff"
+            style={{ animationDelay: `${d}s`, "--puff-o": "0.82", "--puff-x": "20px", "--puff-y": "48px" } as CSSProperties}
+          />
+        </g>
+      ))}
+    </svg>
+  );
+}
+
+/** 11. 冬夜暖灯（细雪缓落 + 路灯光晕呼吸） */
+function SnowyLamp() {
+  return (
+    <svg viewBox="0 0 600 360" className="w-full h-auto block" role="img" aria-label="冬夜暖灯">
+      <defs>
+        <radialGradient id="snow-lamp-glow" cx="50%" cy="50%" r="50%">
+          <stop offset="0%" stopColor="#fde68a" stopOpacity="0.35" />
+          <stop offset="100%" stopColor="#fde68a" stopOpacity="0" />
+        </radialGradient>
+      </defs>
+      <BitmapBase src="/scenes/snowy-lamp.jpg" />
+      <ellipse cx="412" cy="65" rx="95" ry="75" fill="url(#snow-lamp-glow)" className="ill-glow" />
+      {[0, 0.9, 1.8, 2.7, 3.6, 4.5].map((d, i) => (
+        <circle
+          key={i}
+          cx={70 + i * 92}
+          cy={40 + (i % 2) * 30}
+          r="2.2"
+          fill="#ffffff"
+          className="ill-puff"
+          style={{ animationDelay: `${d}s`, "--puff-o": "0.7", "--puff-x": "-10px", "--puff-y": "60px" } as CSSProperties}
+        />
+      ))}
+    </svg>
+  );
+}
+
+/** 12. 独立书店（暖灯微光呼吸） */
+function BookstoreCorner() {
+  return (
+    <svg viewBox="0 0 600 360" className="w-full h-auto block" role="img" aria-label="独立书店">
+      <defs>
+        <radialGradient id="bookstore-lamp-glow" cx="50%" cy="50%" r="50%">
+          <stop offset="0%" stopColor="#fed7aa" stopOpacity="0.24" />
+          <stop offset="100%" stopColor="#fed7aa" stopOpacity="0" />
+        </radialGradient>
+      </defs>
+      <BitmapBase src="/scenes/bookstore-corner.jpg" />
+      <ellipse cx="330" cy="95" rx="100" ry="68" fill="url(#bookstore-lamp-glow)" className="ill-glow" />
+    </svg>
+  );
+}
+
+/** 13. 书桌热饮（保留原图热气，仅加右侧台灯暖光微呼吸） */
+function CoffeeDesk() {
+  return (
+    <svg viewBox="0 0 600 360" className="w-full h-auto block" role="img" aria-label="书桌热饮">
+      <defs>
+        <radialGradient id="desk-lamp-glow" cx="50%" cy="50%" r="50%">
+          <stop offset="0%" stopColor="#fdba74" stopOpacity="0.22" />
+          <stop offset="100%" stopColor="#fdba74" stopOpacity="0" />
+        </radialGradient>
+      </defs>
+      <BitmapBase src="/scenes/coffee-desk.jpg" />
+      <ellipse cx="475" cy="175" rx="95" ry="80" fill="url(#desk-lamp-glow)" className="ill-glow" />
+    </svg>
+  );
+}
+
+/** 14. 孔明灯夜空（暖灯微光缓升） */
+function LanternSky() {
+  return (
+    <svg viewBox="0 0 600 360" className="w-full h-auto block" role="img" aria-label="孔明灯夜空">
+      <BitmapBase src="/scenes/lantern-sky.jpg" />
+      {[0.4, 1.9, 3.2].map((d, i) => (
+        <circle
+          key={i}
+          cx={210 + i * 90}
+          cy={230}
+          r="2"
+          fill="#fdba74"
+          className="ill-puff"
+          style={{ animationDelay: `${d}s`, "--puff-o": "0.55", "--puff-x": "3px", "--puff-y": "-32px" } as CSSProperties}
+        />
+      ))}
+    </svg>
+  );
+}
+
 export const SCENE_ART: SceneArt[] = [
   { id: "night-hills", label: "星空山丘 · 深夜的安宁", mood: "情绪 1-3", range: [1, 3], Component: NightHills },
   { id: "city-night", label: "城市夜景 · 独自打拼", mood: "情绪 2-4", range: [2, 4], Component: CityNight },
@@ -412,4 +609,11 @@ export const SCENE_ART: SceneArt[] = [
   { id: "windowsill-plant", label: "窗台绿植 · 日常的小确幸", mood: "情绪 6-8", range: [6, 8], Component: WindowsillPlant },
   { id: "sea-dawn", label: "海上日出 · 走出低谷", mood: "情绪 7-9", range: [7, 9], Component: SeaDawn },
   { id: "fireworks", label: "烟火 · 高光时刻", mood: "情绪 8-10", range: [8, 10], Component: Fireworks },
+  { id: "spring-park", label: "春日公园 · 轻风与新芽", mood: "情绪 6-8", range: [6, 8], Component: SpringPark },
+  { id: "summer-breeze", label: "盛夏海风 · 晴朗与出发", mood: "情绪 7-9", range: [7, 9], Component: SummerBreeze },
+  { id: "autumn-ginkgo", label: "秋日银杏 · 温柔沉淀", mood: "情绪 4-6", range: [4, 6], Component: AutumnGinkgo },
+  { id: "snowy-lamp", label: "冬夜暖灯 · 静谧与陪伴", mood: "情绪 1-3", range: [1, 3], Component: SnowyLamp },
+  { id: "bookstore-corner", label: "独立书店 · 独处的答案", mood: "情绪 3-5", range: [3, 5], Component: BookstoreCorner },
+  { id: "coffee-desk", label: "书桌热饮 · 深夜的坚持", mood: "情绪 2-4", range: [2, 4], Component: CoffeeDesk },
+  { id: "lantern-sky", label: "天灯夜空 · 心愿与奔赴", mood: "情绪 8-10", range: [8, 10], Component: LanternSky },
 ];
