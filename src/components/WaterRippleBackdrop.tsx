@@ -18,53 +18,53 @@ export interface WavePreset {
 export const WAVE_PRESETS: Record<WavePresetId, WavePreset> = {
   1: {
     id: 1,
-    label: "步长 1 · 轻柔微波",
-    desc: "极轻摆幅 + 微弱波面明暗，接近静谧",
-    dispX: 0.0022,
-    dispY: 0.00045,
-    shade: 0.055,
-    crest: 0.07,
-    speed: 0.72,
+    label: "步长 1 · 和煦微浪",
+    desc: "轻柔清晰的水平波浪，柔和波峰碎光",
+    dispX: 0.0025,
+    dispY: 0.003,
+    shade: 0.12,
+    crest: 0.16,
+    speed: 0.78,
   },
   2: {
     id: 2,
-    label: "步长 2 · 和煦湖波",
-    desc: "清晰但克制的水平波浪与柔和波峰光",
-    dispX: 0.0034,
-    dispY: 0.00075,
-    shade: 0.095,
-    crest: 0.13,
-    speed: 0.88,
+    label: "步长 2 · 晴风碧波",
+    desc: "明快舒展的推进波浪，波峰波谷层次分明",
+    dispX: 0.004,
+    dispY: 0.0055,
+    shade: 0.18,
+    crest: 0.24,
+    speed: 0.92,
   },
   3: {
     id: 3,
-    label: "步长 3 · 晴风碎浪（当前默认）",
-    desc: "均衡的波面明暗起伏、波峰碎光与流动感",
-    dispX: 0.0046,
-    dispY: 0.00105,
-    shade: 0.14,
-    crest: 0.19,
-    speed: 1.0,
+    label: "步长 3 · 海风逐浪（当前默认）",
+    desc: "鲜活海浪滚动感 + 波脊阳光碎光",
+    dispX: 0.0055,
+    dispY: 0.0085,
+    shade: 0.24,
+    crest: 0.34,
+    speed: 1.05,
   },
   4: {
     id: 4,
-    label: "步长 4 · 海风涌浪",
-    desc: "明显的涌浪节奏与鲜明波峰水光",
-    dispX: 0.0058,
-    dispY: 0.00135,
-    shade: 0.185,
-    crest: 0.25,
-    speed: 1.15,
+    label: "步长 4 · 澎湃海浪",
+    desc: "明显涌浪起伏与亮丽碎光波峰",
+    dispX: 0.0075,
+    dispY: 0.0115,
+    shade: 0.30,
+    crest: 0.44,
+    speed: 1.2,
   },
   5: {
     id: 5,
-    label: "步长 5 · 活力澎湃",
-    desc: "强波浪对比度、明快波速与高光",
-    dispX: 0.0072,
-    dispY: 0.0017,
-    shade: 0.23,
-    crest: 0.32,
-    speed: 1.32,
+    label: "步长 5 · 活力浪潮",
+    desc: "强涌浪推力、高对比波浪光影与快节奏",
+    dispX: 0.0095,
+    dispY: 0.015,
+    shade: 0.36,
+    crest: 0.55,
+    speed: 1.38,
   },
 };
 
@@ -106,35 +106,25 @@ vec2 getCoverUv(vec2 uv, vec2 viewRes, vec2 texRes) {
   return (uv - 0.5) * scale + 0.5;
 }
 
-float waveField(vec2 uv, float coverY, float aspect, float t) {
-  float distFromShore = max(coverY - 0.14, 0.06);
-  float perspY = clamp(1.0 / distFromShore, 1.1, 8.0);
-
-  float st = t * u_speed;
-  float x = uv.x * aspect;
-  float w1 = sin(perspY * 14.0 - st * 2.5 + sin(x * 2.2 - st * 0.55) * 0.32) * 0.56;
-  float w2 = sin(perspY * 26.0 - st * 3.3) * 0.30;
-  float w3 = sin(perspY * 42.0 - st * 4.0) * 0.14;
-  return w1 + w2 + w3;
-}
-
 void main() {
   vec2 coverUv = getCoverUv(v_uv, u_resolution, u_texSize);
   float aspect = u_resolution.x / max(u_resolution.y, 1.0);
 
   float waterMask = smoothstep(0.21, 0.28, coverUv.y);
+  float st = u_time * u_speed;
+  float x = v_uv.x * aspect;
+  float y = v_uv.y;
 
-  float eps = 0.0022;
-  float h0 = waveField(v_uv, coverUv.y, aspect, u_time);
-  float hx = waveField(v_uv + vec2(eps / aspect, 0.0), coverUv.y, aspect, u_time);
-  float hy = waveField(v_uv + vec2(0.0, eps), coverUv.y, aspect, u_time);
-  vec2 waveGrad = vec2(hx - h0, hy - h0) / eps;
+  // 归一化屏幕空间波浪相位：保证全屏每一处都能稳定产生清晰波峰与波谷
+  float phase1 = y * 24.0 - st * 2.8 + sin(x * 3.8 - st * 0.7) * 0.65;
+  float phase2 = y * 42.0 - st * 3.7 + cos(x * 6.2 + st * 0.5) * 0.45;
 
-  float depthScale = smoothstep(0.20, 0.85, coverUv.y);
-  vec2 disp = vec2(
-    waveGrad.x * (u_dispX * 0.35) + h0 * u_dispX,
-    waveGrad.y * u_dispY * 0.025
-  ) * waterMask * (0.55 + 0.45 * depthScale);
+  float wave = sin(phase1) * 0.65 + sin(phase2) * 0.35;
+  float slope = cos(phase1) * 0.65 + cos(phase2) * 0.35;
+
+  // 真实海浪推力：纵向翻涌 + 水平摆动（随纵深逐渐增强）
+  float depthScale = 0.55 + 0.45 * y;
+  vec2 disp = vec2(wave * u_dispX, slope * u_dispY) * waterMask * depthScale;
 
   vec2 sampleUv = clamp(coverUv + disp, vec2(0.002), vec2(0.998));
   vec3 color = texture2D(u_texture, sampleUv).rgb;
@@ -145,13 +135,13 @@ void main() {
     color = mix(vec3(luma), color, 1.24);
   }
 
-  // 真实波浪的迎光面/背光面明暗起伏（决定是“波浪”而非单纯“扭曲”）
-  float slope = clamp(waveGrad.y / 38.0, -1.0, 1.0);
+  // 3D 波浪明暗起伏：迎光波面提亮、波谷加深，形成立体海浪节奏
   color *= 1.0 + slope * u_shade * waterMask;
 
-  // 清晰柔和的波峰高光
-  float crest = smoothstep(0.42, 0.94, slope);
-  color += vec3(0.78, 0.98, 1.0) * crest * u_crest * waterMask;
+  // 波峰亮青白反光 + 波脊阳光碎光闪烁
+  float crest = pow(max(0.0, slope), 2.6);
+  float sparkle = pow(max(0.0, sin(x * 34.0 - st * 2.0) * sin(y * 28.0 + st * 1.6)), 4.0);
+  color += vec3(0.80, 0.98, 1.0) * crest * (u_crest * 0.65 + sparkle * u_crest * 0.9) * waterMask;
 
   gl_FragColor = vec4(clamp(color, 0.0, 1.0), 1.0);
 }
