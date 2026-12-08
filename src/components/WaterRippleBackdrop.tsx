@@ -44,12 +44,16 @@ vec2 getCoverUv(vec2 uv, vec2 viewRes, vec2 texRes) {
 }
 
 float waveField(vec2 p, float t) {
-  // 主导横向涌浪：长波长、单一风向推进，水面反射整齐舒展
-  float swell1 = sin(p.y * 15.0 - t * 1.8 + sin(p.x * 3.2 + t * 0.55) * 0.65) * 0.60;
-  // 次级顺风谐波：增强层次但不交叉打架
-  float swell2 = sin(p.y * 26.0 + p.x * 3.8 - t * 2.35) * 0.26;
-  // 细腻微风表层波纹
-  float breeze = sin(p.y * 40.0 - p.x * 5.0 - t * 2.9) * 0.11;
+  // 统一海风方向：所有波浪沿同一风向齐步推进，绝不交叉打架
+  vec2 windDir = normalize(vec2(0.18, 0.98));
+  float u = dot(p, windDir);
+  float v = dot(p, vec2(-windDir.y, windDir.x));
+  // 极舒缓的长波长侧向微弧，避免机械直线感
+  float sway = sin(v * 2.0 - t * 0.45) * 0.38;
+
+  float swell1 = sin(u * 12.0 - t * 2.5 + sway) * 0.56;
+  float swell2 = sin(u * 22.0 - t * 3.4 + sway * 0.5) * 0.28;
+  float breeze = sin(u * 35.0 - t * 4.2) * 0.14;
   return swell1 + swell2 + breeze;
 }
 
@@ -91,9 +95,9 @@ void main() {
   float ry = rippleField(v_uv + vec2(0.0, eps), aspect);
   vec2 rippleGrad = vec2(rx - r0, ry - r0) / eps;
 
-  vec2 disp = (waveGrad * 0.00115 + rippleGrad * 0.0028) * waterMask;
+  vec2 disp = (waveGrad * 0.00145 + rippleGrad * 0.0030) * waterMask;
   // 轻微纵深透视感：越靠近前景波幅越大
-  disp *= (0.65 + 0.50 * v_uv.y);
+  disp *= (0.65 + 0.55 * v_uv.y);
 
   vec2 sampleUv = clamp(coverUv + disp, vec2(0.002), vec2(0.998));
   vec3 color = texture2D(u_texture, sampleUv).rgb;
@@ -105,11 +109,11 @@ void main() {
     color = mix(vec3(luma), color, 1.24);
   }
 
-  // 基于有序波面法线的柔和阳光高光
-  vec3 normal = normalize(vec3(-(waveGrad.x * 0.024 + rippleGrad.x * 0.065), -(waveGrad.y * 0.024 + rippleGrad.y * 0.065), 1.0));
-  vec3 lightDir = normalize(vec3(0.18, -0.45, 0.87));
-  float spec = pow(max(dot(normal, lightDir), 0.0), 16.0);
-  color += vec3(0.84, 0.98, 1.0) * spec * (u_brighten > 0.5 ? 0.26 : 0.16) * waterMask;
+  // 顺着统一海风波峰的灵动阳光高光
+  vec3 normal = normalize(vec3(-(waveGrad.x * 0.036 + rippleGrad.x * 0.075), -(waveGrad.y * 0.036 + rippleGrad.y * 0.075), 1.0));
+  vec3 lightDir = normalize(vec3(0.20, -0.45, 0.87));
+  float spec = pow(max(dot(normal, lightDir), 0.0), 18.0);
+  color += vec3(0.84, 0.98, 1.0) * spec * (u_brighten > 0.5 ? 0.32 : 0.19) * waterMask;
 
   gl_FragColor = vec4(clamp(color, 0.0, 1.0), 1.0);
 }
@@ -244,8 +248,9 @@ export function WaterRippleBackdrop({
       });
     };
 
-    // 首屏保留 1 处从容的自然涟漪，避免杂乱碰撞
-    spawnRipple(0.28, 0.64, 1.1, 0.3);
+    // 首屏错峰 2 处清晰涟漪，保持开屏节奏感
+    spawnRipple(0.26, 0.62, 1.1, 0.2);
+    spawnRipple(0.74, 0.56, 1.0, 0.85);
 
     let lastMove = 0;
     const onPointerMove = (e: PointerEvent) => {
@@ -273,11 +278,11 @@ export function WaterRippleBackdrop({
     const render = () => {
       const nowSec = performance.now() / 1000;
 
-      if (nowSec - lastAutoSpawn > 2.4) {
+      if (nowSec - lastAutoSpawn > 1.15) {
         lastAutoSpawn = nowSec;
         spawnRipple(
-          0.16 + Math.random() * 0.68,
-          0.38 + Math.random() * 0.52,
+          0.14 + Math.random() * 0.72,
+          0.35 + Math.random() * 0.55,
           0.95 + Math.random() * 0.35
         );
       }
