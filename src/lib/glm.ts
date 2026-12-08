@@ -6,11 +6,13 @@ export function glmReady(): boolean {
 }
 
 export async function glmChat(
-  messages: { role: string; content: string }[]
+  messages: { role: string; content: string }[],
+  timeoutMs = 8500
 ): Promise<string | null> {
   if (!glmReady()) return null;
   const res = await fetch(GLM_API, {
     method: "POST",
+    signal: AbortSignal.timeout(timeoutMs),
     headers: {
       "Content-Type": "application/json",
       Authorization: `Bearer ${process.env.ZHIPU_API_KEY}`,

@@ -40,13 +40,12 @@ export const MOCK_NOVEL: NovelContent = {
 
 const NOVEL_SYSTEM_PROMPT = `你是「周年拾光册」的签约金牌网文作者，擅长把普通人的真实年度片段写成长篇质感、极具代入感的第二人称（"你"）连载小说。
 严格要求：
-1. 黄金三章法则：写 4~5 章连载故事，**每章正文 700~900 字**（用 \\n\\n 分成 4~6 个自然段），禁止写几百字的简短提纲！
-2. 禁止按月份或拾光册图片顺序干巴巴地复述！要把用户的经历重组为有铺垫、有环境氛围、有真实对话、有心理拉扯和情绪转折的完整小说剧情。
-3. **开放的前两章（第一章、第二章）必须拉满细节与代入感，并在第二章结尾留下一个强烈的剧情悬念/转折钩子**，让读者忍不住想继续往下读第三章。
-4. 章节标题要像真正的连载小说章名（如《第一章 · 雨夜里的那通来电》），禁止照抄原拾光册的标题。
-5. 敏感或负面经历改写成安全温暖的成长叙事，不出现真实人名、地名、公司名。
-6. 只输出纯 JSON，不要任何解释或代码块标记：
-{"title":"≤14字书名","hook":"≤45字一句话导语","chapters":[{"title":"章名","text":"700~900字正文（含\\n\\n分段）"}]}`;
+1. 第一阶段先写**前两章完整正文**（每章 650~800 字，用 \\n\\n 分成 4~5 个自然段），外加第 3、4 章的悬念章节标题（第 3、4 章 text 留空字符串 "" 即可，保证响应极快）。
+2. 禁止按月份或拾光册图片顺序干巴巴地复述！要把用户的经历重组为有铺垫、有环境氛围、有真实对话、有心理拉扯的完整小说剧情；第二章结尾必须留一个强烈的剧情转折钩子。
+3. 章节标题要像真正的连载小说章名，禁止照抄原拾光册的标题。
+4. 敏感或负面经历改写成安全温暖的成长叙事，不出现真实人名、地名、公司名。
+5. 只输出纯 JSON，不要任何解释或代码块标记：
+{"title":"≤14字书名","hook":"≤45字一句话导语","chapters":[{"title":"第一章标题","text":"650~800字正文"},{"title":"第二章标题","text":"650~800字正文"},{"title":"第三章标题","text":""},{"title":"第四章标题","text":""}]}`;
 
 function buildNovelMessages(album: AlbumContent) {
   const material = album.scenes
@@ -73,9 +72,9 @@ function parseNovel(raw: string): NovelContent | null {
             title: String(c.title ?? "").slice(0, 24),
             text: String(c.text ?? ""),
           }))
-          .filter((c: NovelChapter) => c.text)
+          .filter((c: NovelChapter) => c.title)
       : [];
-    if (chapters.length < 3) return null;
+    if (chapters.filter((c) => c.text.length > 50).length < 2) return null;
     return {
       v: 3,
       title: String(obj.title ?? "你的一年").slice(0, 20),
@@ -90,10 +89,75 @@ function parseNovel(raw: string): NovelContent | null {
 export async function generateNovel(
   album: AlbumContent
 ): Promise<{ novel: NovelContent; source: "glm" | "mock" }> {
-  const raw = await glmChat(buildNovelMessages(album));
-  if (raw) {
-    const parsed = parseNovel(raw);
-    if (parsed) return { novel: parsed, source: "glm" };
+  try {
+    const raw = await glmChat(buildNovelMessages(album), 8500);
+    if (raw) {
+      const parsed = parseNovel(raw);
+      if (parsed) return { novel: parsed, source: "glm" };
+    }
+  } catch (err) {
+    console.warn("GLM 小说生成超时或失败，回退预置小说:", err);
   }
   return { novel: MOCK_NOVEL, source: "mock" };
+}
+
+/** 已付费用户读取第 3~4 章时，若正文尚未生成则按前两章剧情续写 */
+export async function completeNovelRest(
+  album: AlbumContent,
+  novel: NovelContent
+): Promise<NovelContent> {
+  const missing = novel.chapters
+    .map((c, i) => ({ c, i }))
+    .filter(({ c, i }) => i >= 2 && !c.text);
+  if (missing.length === 0) return novel;
+
+  const prevSummary = novel.chapters
+    .slice(0, 2)
+    .map((c) => `【${c.title}】\n${c.text.slice(0, 350)}...`)
+    .join("\n\n");
+  const targets = missing.map(({ c }) => `《${c.title}》`).join("、");
+
+  try {
+    const raw = await glmChat(
+      [
+        {
+          role: "system",
+          content:
+            '你是第二人称（"你"）小说作者，请承接前两章剧情续写剩余章节，每章 600~800 字（含\\n\\n分段），温暖有力收束。只输出纯 JSON：{"chapters":[{"title":"章名","text":"正文"}]}',
+        },
+        {
+          role: "user",
+          content: `书名《${novel.title}》，年度主题《${album.title}》。前两章梗概：\n${prevSummary}\n\n请续写以下章节：${targets}`,
+        },
+      ],
+      8500
+    );
+    if (raw) {
+      const m = raw.match(/\{[\s\S]*\}/);
+      if (m) {
+        const obj = JSON.parse(m[0]) as { chapters?: NovelChapter[] };
+        if (Array.isArray(obj.chapters)) {
+          const filled = [...novel.chapters];
+          missing.forEach(({ i }, idx) => {
+            const gen = obj.chapters?.[idx];
+            if (gen?.text) {
+              filled[i] = {
+                title: filled[i].title || String(gen.title ?? ""),
+                text: String(gen.text),
+              };
+            }
+          });
+          return { ...novel, chapters: filled };
+        }
+      }
+    }
+  } catch (err) {
+    console.warn("续写后续章节失败，使用兜底章节:", err);
+  }
+
+  // 兜底补全，保证已付费用户永远有完整正文可读
+  const filled = novel.chapters.map((c, i) =>
+    c.text ? c : { ...c, text: MOCK_NOVEL.chapters[i]?.text ?? MOCK_NOVEL.chapters[2].text }
+  );
+  return { ...novel, chapters: filled };
 }

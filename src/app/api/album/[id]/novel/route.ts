@@ -1,7 +1,12 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getAlbum, saveAlbumNovel } from "@/lib/db";
 import { AlbumContent } from "@/lib/questions";
-import { generateNovel, NovelContent } from "@/lib/novel";
+import {
+  completeNovelRest,
+  generateNovel,
+  MOCK_NOVEL,
+  NovelContent,
+} from "@/lib/novel";
 
 export const maxDuration = 60;
 
@@ -19,24 +24,29 @@ export async function GET(
   }
 
   const paid = !!row.paid;
+  const albumContent = JSON.parse(row.content) as AlbumContent;
 
-  // 惰性生成：首次访问（或前页预加载）触发 AI 写作并缓存进库，之后秒开
   let novel: NovelContent;
   let source: "glm" | "mock" | "cache";
   const cachedNovel = row.novel ? (JSON.parse(row.novel) as NovelContent) : null;
-  if (cachedNovel && cachedNovel.v === 3) {
+
+  if (id === "demo-2026") {
+    novel = MOCK_NOVEL;
+    source = "cache";
+  } else if (cachedNovel && cachedNovel.v === 3) {
     novel = cachedNovel;
     source = "cache";
   } else {
-    try {
-      const result = await generateNovel(JSON.parse(row.content) as AlbumContent);
-      novel = result.novel;
-      source = result.source;
-      await saveAlbumNovel(id, JSON.stringify(novel));
-    } catch (err) {
-      console.error("生成小说失败:", err);
-      return NextResponse.json({ error: "小说生成失败，请重试" }, { status: 500 });
-    }
+    const result = await generateNovel(albumContent);
+    novel = result.novel;
+    source = result.source;
+    await saveAlbumNovel(id, JSON.stringify(novel));
+  }
+
+  // 已付费但第 3~4 章正文尚未补写时，在此阶段按需补写并回存
+  if (paid && novel.chapters.some((c, i) => i >= FREE_CHAPTERS && !c.text)) {
+    novel = await completeNovelRest(albumContent, novel);
+    await saveAlbumNovel(id, JSON.stringify(novel));
   }
 
   // 未支付：开放前两章，第 3 章起正文服务端裁剪

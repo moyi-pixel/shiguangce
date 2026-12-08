@@ -31,8 +31,14 @@ export function NovelChapters({
     setError(null);
     try {
       const res = await fetch(`/api/album/${albumId}/novel`);
-      const d = await res.json();
-      if (!res.ok) throw new Error(d.error ?? "加载失败");
+      const raw = await res.text();
+      let d: { novel?: ApiNovel; error?: string } = {};
+      try {
+        d = JSON.parse(raw);
+      } catch {
+        throw new Error("服务响应超时，请点击重试");
+      }
+      if (!res.ok || !d.novel) throw new Error(d.error ?? "加载失败");
       setNovel(d.novel);
     } catch (err) {
       setError(err instanceof Error ? err.message : String(err));
