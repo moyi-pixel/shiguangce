@@ -1,8 +1,6 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { getSceneArt } from "@/components/illustrations";
-import { PreviewChip, Watermark } from "@/components/Watermark";
 
 interface ApiChapter {
   title: string;
@@ -15,15 +13,13 @@ interface ApiNovel {
   chapters: ApiChapter[];
 }
 
-/** 章节区：挂载后拉取小说（首次访问触发 AI 生成），逐章渲染，锁定章只显示标题 */
+/** 章节区：纯正短篇小说阅读排版（不重复长卷插画），第 1 章免费试读，后续章节付费解锁 */
 export function NovelChapters({
   albumId,
   paid,
-  sceneArtIds,
 }: {
   albumId: string;
   paid: boolean;
-  sceneArtIds: string[];
 }) {
   const [novel, setNovel] = useState<ApiNovel | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -52,9 +48,9 @@ export function NovelChapters({
     return (
       <div className="space-y-4 rounded-3xl bg-white/70 p-8 text-center dark:bg-zinc-900/70">
         <p className="text-3xl">✍️</p>
-        <p className="text-sm font-medium">AI 正在码字…</p>
+        <p className="text-sm font-medium">AI 小说作者正在码字…</p>
         <p className="text-xs leading-6 text-zinc-400">
-          网文作者正把你的拾光册改写成短篇小说，约需十几秒
+          正在把你一年的片段编织成以你为主角的故事，约需十几秒
         </p>
       </div>
     );
@@ -75,57 +71,56 @@ export function NovelChapters({
   }
 
   return (
-    <section className="space-y-10">
-      {/* 书名卡 */}
-      <div className="space-y-2 rounded-3xl bg-white/80 p-6 text-center shadow-sm ring-1 ring-orange-100/60 dark:bg-zinc-900/80 dark:ring-zinc-800">
-        <p className="text-[10px] tracking-[0.3em] text-orange-500">
-          短 篇 网 文
+    <section className="space-y-8">
+      {/* 书名导语卡 */}
+      <div className="space-y-2.5 rounded-3xl bg-white/85 p-7 text-center shadow-sm ring-1 ring-orange-100/60 dark:bg-zinc-900/80 dark:ring-zinc-800">
+        <p className="text-[10px] tracking-[0.35em] text-orange-500">
+          原 创 番 外 小 说
         </p>
         <h2 className="text-2xl font-bold tracking-tight">《{novel.title}》</h2>
-        <p className="text-sm text-zinc-500">{novel.hook}</p>
-        <p className="pt-1 text-xs text-zinc-400">
-          {paid ? "已解锁全本" : `免费读第 1 章 · 共 ${novel.chapters.length} 章`}
+        <p className="mx-auto max-w-sm text-sm leading-6 text-zinc-500">
+          {novel.hook}
         </p>
+        <div className="flex items-center justify-center gap-3 pt-1 text-xs text-zinc-400">
+          <span>共 {novel.chapters.length} 章</span>
+          <span>·</span>
+          <span>{paid ? "已解锁全本" : "第 1 章免费试读"}</span>
+        </div>
       </div>
 
-      {/* 章节 */}
-      {novel.chapters.map((c, i) => {
-        const art = getSceneArt(sceneArtIds[i % Math.max(sceneArtIds.length, 1)]);
-        return (
-          <article key={i} className="space-y-3">
-            {art && (
-              <div className="relative overflow-hidden rounded-2xl shadow-sm ring-1 ring-orange-100/60 dark:ring-zinc-800">
-                <art.Component />
-                {!paid && (
-                  <>
-                    <Watermark />
-                    <PreviewChip />
-                  </>
-                )}
+      {/* 章节正文 */}
+      <div className="space-y-6">
+        {novel.chapters.map((c, i) => (
+          <article
+            key={i}
+            className="rounded-3xl bg-white/80 p-6 shadow-sm ring-1 ring-orange-100/50 dark:bg-zinc-900/75 dark:ring-zinc-800"
+          >
+            <p className="font-mono text-[11px] tracking-wider text-orange-500">
+              CHAPTER {String(i + 1).padStart(2, "0")}
+            </p>
+            <h3 className="mt-1.5 text-lg font-bold tracking-tight">
+              {c.title}
+            </h3>
+            {c.text ? (
+              <div className="mt-4 space-y-4 text-[15px] leading-8 text-zinc-700 dark:text-zinc-300">
+                {c.text.split(/\n{2,}/).map((para, idx) => (
+                  <p key={idx} className="indent-7">
+                    {para.trim()}
+                  </p>
+                ))}
+              </div>
+            ) : (
+              <div className="mt-4 space-y-1.5 rounded-2xl border border-dashed border-orange-300/80 bg-orange-50/50 p-6 text-center dark:border-zinc-700 dark:bg-zinc-900">
+                <p className="text-xl">🔒</p>
+                <p className="text-sm font-medium">后续剧情待解锁</p>
+                <p className="text-xs text-zinc-500">
+                  解锁高清拾光册即可畅读本章及全部后续章节
+                </p>
               </div>
             )}
-            <div className="space-y-2 px-1">
-              <p className="font-mono text-xs tracking-wider text-orange-500">
-                第 {i + 1} 章
-              </p>
-              <h3 className="text-lg font-bold tracking-tight">{c.title}</h3>
-              {c.text ? (
-                <p className="whitespace-pre-wrap text-[15px] leading-8 text-zinc-700 dark:text-zinc-300">
-                  {c.text}
-                </p>
-              ) : (
-                <div className="space-y-1.5 rounded-2xl border border-dashed border-orange-300 bg-orange-50/60 p-6 text-center dark:border-zinc-700 dark:bg-zinc-900">
-                  <p className="text-2xl">🔒</p>
-                  <p className="text-sm font-medium">本章内容待解锁</p>
-                  <p className="text-xs text-zinc-500">
-                    解锁后可读全本《{novel.title}》
-                  </p>
-                </div>
-              )}
-            </div>
           </article>
-        );
-      })}
+        ))}
+      </div>
     </section>
   );
 }

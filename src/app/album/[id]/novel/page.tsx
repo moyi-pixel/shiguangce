@@ -2,12 +2,12 @@ import { notFound } from "next/navigation";
 import Link from "next/link";
 import { getAlbum } from "@/lib/db";
 import { AlbumContent } from "@/lib/questions";
-import { getSceneArt, pickSceneIds } from "@/components/illustrations";
+import { getSceneArt } from "@/components/illustrations";
 import { Watermark } from "@/components/Watermark";
 import { UnlockButton } from "@/components/UnlockButton";
 import { NovelChapters } from "./chapters";
 import { getAlbumTheme } from "@/lib/themes";
-import { resolveAvailableScenes, resolveSceneId } from "@/lib/sceneFiles";
+import { resolveSceneId } from "@/lib/sceneFiles";
 
 // 每本小说按请求实时读库
 export const instant = false;
@@ -25,9 +25,7 @@ export default async function NovelPage({
   const paid = !!row.paid;
   const theme = getAlbumTheme(row.style);
   const heroId = resolveSceneId(theme.heroScene, "night-hills");
-  const availablePool = resolveAvailableScenes(theme.scenePool);
   const heroArt = getSceneArt(heroId);
-  const sceneArtIds = pickSceneIds(content.curve, heroId, availablePool);
 
   return (
     <div className={`flex flex-1 flex-col items-center ${theme.pageBgClass}`}>
@@ -50,7 +48,7 @@ export default async function NovelPage({
           </div>
         </header>
 
-        <NovelChapters albumId={id} paid={paid} sceneArtIds={sceneArtIds} />
+        <NovelChapters albumId={id} paid={paid} />
 
         {/* 付费墙 */}
         <footer className="space-y-6 pb-8 text-center">

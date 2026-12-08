@@ -21,8 +21,9 @@ export async function GET(
   // 惰性生成：首次访问触发 AI 写作并缓存进库，之后直接读缓存
   let novel: NovelContent;
   let source: "glm" | "mock" | "cache";
-  if (row.novel) {
-    novel = JSON.parse(row.novel) as NovelContent;
+  const cachedNovel = row.novel ? (JSON.parse(row.novel) as NovelContent) : null;
+  if (cachedNovel && cachedNovel.title !== "把日子过成烟火") {
+    novel = cachedNovel;
     source = "cache";
   } else {
     try {
