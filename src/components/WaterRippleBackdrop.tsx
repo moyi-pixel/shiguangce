@@ -18,53 +18,53 @@ export interface WavePreset {
 export const WAVE_PRESETS: Record<WavePresetId, WavePreset> = {
   1: {
     id: 1,
-    label: "步长 1 · 和煦微浪",
-    desc: "轻柔清晰的水平波浪，柔和波峰碎光",
-    dispX: 0.0025,
-    dispY: 0.003,
-    shade: 0.12,
-    crest: 0.16,
-    speed: 0.78,
+    label: "步长 1 · 轻风细波",
+    desc: "小尺度细密湖波，轻快微风拂过",
+    dispX: 0.0010,
+    dispY: 0.0007,
+    shade: 0.06,
+    crest: 0.10,
+    speed: 0.85,
   },
   2: {
     id: 2,
-    label: "步长 2 · 晴风碧波",
-    desc: "明快舒展的推进波浪，波峰波谷层次分明",
-    dispX: 0.004,
-    dispY: 0.0055,
-    shade: 0.18,
-    crest: 0.24,
-    speed: 0.92,
+    label: "步长 2 · 拂叶清风",
+    desc: "偏急促的细碎波纹，轻盈有灵气",
+    dispX: 0.0015,
+    dispY: 0.0011,
+    shade: 0.09,
+    crest: 0.16,
+    speed: 1.0,
   },
   3: {
     id: 3,
-    label: "步长 3 · 海风逐浪（当前默认）",
-    desc: "鲜活海浪滚动感 + 波脊阳光碎光",
-    dispX: 0.0055,
-    dispY: 0.0085,
-    shade: 0.24,
-    crest: 0.34,
-    speed: 1.05,
+    label: "步长 3 · 骤风碎浪（当前默认）",
+    desc: "风稍微急一点的密集湖面碎波，沙沙灵动",
+    dispX: 0.0020,
+    dispY: 0.0015,
+    shade: 0.12,
+    crest: 0.22,
+    speed: 1.18,
   },
   4: {
     id: 4,
-    label: "步长 4 · 澎湃海浪",
-    desc: "明显涌浪起伏与亮丽碎光波峰",
-    dispX: 0.0075,
-    dispY: 0.0115,
-    shade: 0.30,
-    crest: 0.44,
-    speed: 1.2,
+    label: "步长 4 · 疾风涟漪",
+    desc: "明显阵风感、高频碎波与明亮水光",
+    dispX: 0.0026,
+    dispY: 0.0020,
+    shade: 0.15,
+    crest: 0.29,
+    speed: 1.35,
   },
   5: {
     id: 5,
-    label: "步长 5 · 活力浪潮",
-    desc: "强涌浪推力、高对比波浪光影与快节奏",
-    dispX: 0.0095,
-    dispY: 0.015,
-    shade: 0.36,
-    crest: 0.55,
-    speed: 1.38,
+    label: "步长 5 · 劲风哗响",
+    desc: "最急促的小尺度湖波与鲜明碎光",
+    dispX: 0.0032,
+    dispY: 0.0025,
+    shade: 0.18,
+    crest: 0.36,
+    speed: 1.55,
   },
 };
 
@@ -115,16 +115,17 @@ void main() {
   float x = v_uv.x * aspect;
   float y = v_uv.y;
 
-  // 归一化屏幕空间波浪相位：保证全屏每一处都能稳定产生清晰波峰与波谷
-  float phase1 = y * 24.0 - st * 2.8 + sin(x * 3.8 - st * 0.7) * 0.65;
-  float phase2 = y * 42.0 - st * 3.7 + cos(x * 6.2 + st * 0.5) * 0.45;
+  // 湖泊小尺度、急促细密的阵风波纹（不再是大海宽波）
+  float gust = 0.72 + 0.28 * sin(x * 2.4 + y * 1.6 - st * 1.35);
+  float phase1 = y * 68.0 - st * 4.8 + sin(x * 10.0 - st * 1.6) * 0.75;
+  float phase2 = y * 115.0 - st * 6.4 + cos(x * 18.0 + st * 1.2) * 0.50;
 
-  float wave = sin(phase1) * 0.65 + sin(phase2) * 0.35;
-  float slope = cos(phase1) * 0.65 + cos(phase2) * 0.35;
+  float wave = sin(phase1) * 0.62 + sin(phase2) * 0.38;
+  float slope = cos(phase1) * 0.62 + cos(phase2) * 0.38;
 
-  // 真实海浪推力：纵向翻涌 + 水平摆动（随纵深逐渐增强）
+  // 克制的小幅折射，保持岸线与树影清晰，同时体现急风吹拂的灵动感
   float depthScale = 0.55 + 0.45 * y;
-  vec2 disp = vec2(wave * u_dispX, slope * u_dispY) * waterMask * depthScale;
+  vec2 disp = vec2(wave * u_dispX, slope * u_dispY) * waterMask * depthScale * gust;
 
   vec2 sampleUv = clamp(coverUv + disp, vec2(0.002), vec2(0.998));
   vec3 color = texture2D(u_texture, sampleUv).rgb;
@@ -135,13 +136,13 @@ void main() {
     color = mix(vec3(luma), color, 1.24);
   }
 
-  // 3D 波浪明暗起伏：迎光波面提亮、波谷加深，形成立体海浪节奏
-  color *= 1.0 + slope * u_shade * waterMask;
+  // 轻柔紧凑的波面明暗
+  color *= 1.0 + slope * u_shade * waterMask * gust;
 
-  // 波峰亮青白反光 + 波脊阳光碎光闪烁
-  float crest = pow(max(0.0, slope), 2.6);
-  float sparkle = pow(max(0.0, sin(x * 34.0 - st * 2.0) * sin(y * 28.0 + st * 1.6)), 4.0);
-  color += vec3(0.80, 0.98, 1.0) * crest * (u_crest * 0.65 + sparkle * u_crest * 0.9) * waterMask;
+  // 细碎灵动的湖面波峰闪光，随阵风沙沙流动
+  float crest = pow(max(0.0, slope), 3.4);
+  float rippleCell = 0.55 + 0.45 * sin(x * 24.0 - st * 2.6 + y * 8.0);
+  color += vec3(0.84, 0.99, 1.0) * crest * u_crest * rippleCell * gust * waterMask;
 
   gl_FragColor = vec4(clamp(color, 0.0, 1.0), 1.0);
 }
