@@ -123,26 +123,20 @@ export default async function AlbumPage({
 
   return (
     <div
-      className={`relative flex flex-1 flex-col items-center ${
-        theme.isDarkCanvas ? "text-zinc-100" : "text-zinc-800"
-      } print:bg-white print:text-zinc-900`}
+      className={`relative flex flex-1 flex-col items-center ${theme.textPrimaryClass}`}
     >
       <ScrollProgressBar barClass={theme.progressBarClass} />
       <NovelPrefetch albumId={id} />
 
-      {/* 实景自然湖泊背景 + 适度虚化（保留湖水林影轮廓，衬托前景画册） */}
+      {/* 主题实景远景层：轻虚化保留真实水色/星空/秋林层次，不盖死灰遮罩 */}
       <div
         aria-hidden="true"
-        className="pointer-events-none fixed inset-0 -z-20 scale-105 bg-cover bg-center blur-md print:hidden"
-        style={{ backgroundImage: "url('/scenes/bg-lake.jpg')" }}
+        className="pointer-events-none fixed inset-0 -z-20 scale-105 bg-cover bg-center blur-[3px] print:hidden"
+        style={{ backgroundImage: `url('${theme.backdropImage}')` }}
       />
       <div
         aria-hidden="true"
-        className={`pointer-events-none fixed inset-0 -z-10 print:hidden ${
-          theme.isDarkCanvas
-            ? "bg-slate-950/65"
-            : "bg-stone-100/72"
-        }`}
+        className={`pointer-events-none fixed inset-0 -z-10 print:hidden ${theme.backdropTintClass}`}
       />
 
       <main className="w-full max-w-4xl space-y-20 px-5 pb-16 pt-6 sm:px-8 print:max-w-2xl print:space-y-10 print:py-4">
