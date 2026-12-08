@@ -115,22 +115,34 @@ void main() {
   float x = v_uv.x * aspect;
   float y = v_uv.y;
 
-  // 湖泊小尺度急促阵风波纹：沿南偏西方向（向下偏左，顺应原图岸势与浅滩走向）推进
+  // 沿南偏西方向（向下偏左，顺应原图岸势与浅滩走向）推进
   vec2 windDir = normalize(vec2(-0.20, 0.98));
   vec2 crossDir = vec2(-windDir.y, windDir.x);
   vec2 pos = vec2(x, y);
   float u = dot(pos, windDir);
   float v = dot(pos, crossDir);
 
-  float persp = 1.0 + (1.0 - y) * 0.45;
+  // 湖面宽窄物理规律：上段较窄处波更细、更快、更急；下段开阔处波更舒展、轻缓
+  float narrow = smoothstep(0.88, 0.14, y);
   float warp = sin(v * 4.3 + u * 5.1 - st * 0.9) * 0.55 + cos(v * 7.8 - u * 3.7 + st * 0.7) * 0.35;
-  float gust = 0.70 + 0.30 * sin(v * 2.1 + u * 1.4 - st * 1.35 + warp * 0.4);
+  float gustWide = 0.72 + 0.28 * sin(v * 1.9 + u * 1.2 - st * 1.1 + warp * 0.35);
+  float gustNarrow = 0.68 + 0.32 * sin(v * 2.7 + u * 1.8 - st * 1.7 + warp * 0.45);
+  float gust = mix(gustWide, gustNarrow, narrow);
 
-  float phase1 = u * 64.0 * persp - st * 4.8 + sin(v * 9.2 - st * 1.5 + warp) * 0.85;
-  float phase2 = u * 108.0 * persp - st * 6.4 + cos(v * 16.5 + st * 1.2 - warp * 0.7) * 0.60;
+  // 宽阔区：舒展柔和波
+  float pWide1 = u * 48.0 - st * 3.8 + sin(v * 7.5 - st * 1.2 + warp) * 0.75;
+  float pWide2 = u * 82.0 - st * 5.0 + cos(v * 13.0 + st * 1.0 - warp * 0.6) * 0.50;
+  float waveWide = sin(pWide1) * 0.64 + sin(pWide2) * 0.36;
+  float slopeWide = cos(pWide1) * 0.64 + cos(pWide2) * 0.36;
 
-  float wave = sin(phase1) * 0.62 + sin(phase2) * 0.38;
-  float slope = cos(phase1) * 0.62 + cos(phase2) * 0.38;
+  // 狭窄区：细密急促波
+  float pNarrow1 = u * 86.0 - st * 6.0 + sin(v * 12.0 - st * 2.0 + warp) * 0.85;
+  float pNarrow2 = u * 142.0 - st * 7.8 + cos(v * 20.0 + st * 1.6 - warp * 0.7) * 0.60;
+  float waveNarrow = sin(pNarrow1) * 0.60 + sin(pNarrow2) * 0.40;
+  float slopeNarrow = cos(pNarrow1) * 0.60 + cos(pNarrow2) * 0.40;
+
+  float wave = mix(waveWide, waveNarrow, narrow);
+  float slope = mix(slopeWide, slopeNarrow, narrow);
 
   // 折射方向同步对齐南偏西波浪法线与侧向微摆
   float depthScale = 0.50 + 0.50 * y;
