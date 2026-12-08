@@ -2,13 +2,6 @@
 
 import { useEffect, useRef } from "react";
 
-interface RippleEvent {
-  x: number;
-  y: number;
-  startTime: number;
-  strength: number;
-}
-
 const VERTEX_SHADER = `
 attribute vec2 a_position;
 varying vec2 v_uv;
@@ -29,7 +22,6 @@ uniform vec2 u_resolution;
 uniform vec2 u_texSize;
 uniform float u_time;
 uniform float u_brighten;
-uniform vec4 u_ripples[8]; // xy: normalized screen pos, z: age (sec, <=0 inactive), w: strength
 
 vec2 getCoverUv(vec2 uv, vec2 viewRes, vec2 texRes) {
   float viewAspect = viewRes.x / max(viewRes.y, 1.0);
@@ -44,42 +36,22 @@ vec2 getCoverUv(vec2 uv, vec2 viewRes, vec2 texRes) {
 }
 
 float waveField(vec2 p, float t) {
-  // 统一海风方向：所有波浪沿同一风向齐步推进，绝不交叉打架
-  vec2 windDir = normalize(vec2(0.18, 0.98));
+  // 纯净单一海风方向：只有顺风推进的涌浪，无任何点波或交叉波
+  vec2 windDir = normalize(vec2(0.14, 0.99));
   float u = dot(p, windDir);
   float v = dot(p, vec2(-windDir.y, windDir.x));
-  // 极舒缓的长波长侧向微弧，避免机械直线感
-  float sway = sin(v * 2.0 - t * 0.45) * 0.38;
+  float gentleArc = sin(v * 1.4 - t * 0.3) * 0.24;
 
-  float swell1 = sin(u * 12.0 - t * 2.5 + sway) * 0.56;
-  float swell2 = sin(u * 22.0 - t * 3.4 + sway * 0.5) * 0.28;
-  float breeze = sin(u * 35.0 - t * 4.2) * 0.14;
-  return swell1 + swell2 + breeze;
-}
-
-float rippleField(vec2 uv, float aspect) {
-  float sum = 0.0;
-  for (int i = 0; i < 8; i++) {
-    vec4 r = u_ripples[i];
-    if (r.z <= 0.0) continue;
-    vec2 diff = uv - r.xy;
-    diff.x *= aspect;
-    diff.y *= 1.55; // 湖面透视压扁
-    float dist = length(diff);
-    float radius = r.z * 0.24;
-    float ringDist = dist - radius;
-    float envelope = exp(-ringDist * ringDist * 190.0) * exp(-r.z * 0.85);
-    float fadeIn = smoothstep(0.0, 0.15, r.z);
-    sum += sin(ringDist * 78.0 - r.z * 4.0) * envelope * fadeIn * r.w;
-  }
-  return sum;
+  float swell1 = sin(u * 10.0 - t * 2.45 + gentleArc) * 0.65;
+  float swell2 = sin(u * 19.0 - t * 3.25) * 0.25;
+  return swell1 + swell2;
 }
 
 void main() {
   vec2 coverUv = getCoverUv(v_uv, u_resolution, u_texSize);
   float aspect = u_resolution.x / max(u_resolution.y, 1.0);
 
-  // 上方天空/远山保持稳定，湖面区域逐步进入强波动
+  // 上方天空与远山保持静止，湖面平稳进入海风波浪
   float waterMask = smoothstep(0.18, 0.38, coverUv.y);
 
   vec2 wp = vec2(v_uv.x * aspect, v_uv.y * 1.35);
@@ -90,28 +62,20 @@ void main() {
   float hy = waveField(wp + vec2(0.0, eps), u_time);
   vec2 waveGrad = vec2(hx - h0, hy - h0) / eps;
 
-  float r0 = rippleField(v_uv, aspect);
-  float rx = rippleField(v_uv + vec2(eps / aspect, 0.0), aspect);
-  float ry = rippleField(v_uv + vec2(0.0, eps), aspect);
-  vec2 rippleGrad = vec2(rx - r0, ry - r0) / eps;
-
-  vec2 disp = (waveGrad * 0.00145 + rippleGrad * 0.0030) * waterMask;
-  // 轻微纵深透视感：越靠近前景波幅越大
-  disp *= (0.65 + 0.55 * v_uv.y);
+  vec2 disp = waveGrad * 0.00145 * waterMask * (0.65 + 0.55 * v_uv.y);
 
   vec2 sampleUv = clamp(coverUv + disp, vec2(0.002), vec2(0.998));
   vec3 color = texture2D(u_texture, sampleUv).rgb;
 
-  // 提亮与鲜艳度增强（无多余光带，保持通透湖水色彩）
   if (u_brighten > 0.5) {
     color = color * 1.15 + vec3(0.02, 0.04, 0.04);
     float luma = dot(color, vec3(0.299, 0.587, 0.114));
     color = mix(vec3(luma), color, 1.24);
   }
 
-  // 顺着统一海风波峰的灵动阳光高光
-  vec3 normal = normalize(vec3(-(waveGrad.x * 0.036 + rippleGrad.x * 0.075), -(waveGrad.y * 0.036 + rippleGrad.y * 0.075), 1.0));
-  vec3 lightDir = normalize(vec3(0.20, -0.45, 0.87));
+  // 顺着海风波峰整齐流动的阳光高光
+  vec3 normal = normalize(vec3(-waveGrad.x * 0.036, -waveGrad.y * 0.036, 1.0));
+  vec3 lightDir = normalize(vec3(0.18, -0.45, 0.87));
   float spec = pow(max(dot(normal, lightDir), 0.0), 18.0);
   color += vec3(0.84, 0.98, 1.0) * spec * (u_brighten > 0.5 ? 0.32 : 0.19) * waterMask;
 
@@ -135,7 +99,7 @@ function compileShader(
   return shader;
 }
 
-/** 湖面 WebGL 实时像素折射水波背景层：直接驱动湖水像素波动、涌浪与交互涟漪 */
+/** 湖面 WebGL 实时海风波浪背景层：纯净单一风向涌浪，无点波干扰 */
 export function WaterRippleBackdrop({
   imageUrl,
   tintClass,
@@ -195,7 +159,6 @@ export function WaterRippleBackdrop({
     const uTexSize = gl.getUniformLocation(program, "u_texSize");
     const uTime = gl.getUniformLocation(program, "u_time");
     const uBrighten = gl.getUniformLocation(program, "u_brighten");
-    const uRipples = gl.getUniformLocation(program, "u_ripples");
 
     const texture = gl.createTexture();
     gl.bindTexture(gl.TEXTURE_2D, texture);
@@ -222,99 +185,26 @@ export function WaterRippleBackdrop({
     };
     img.src = imageUrl;
 
-    let width = 0;
-    let height = 0;
     const resize = () => {
       const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
-      width = window.innerWidth;
-      height = window.innerHeight;
-      canvas.width = Math.floor(width * dpr);
-      canvas.height = Math.floor(height * dpr);
+      canvas.width = Math.floor(window.innerWidth * dpr);
+      canvas.height = Math.floor(window.innerHeight * dpr);
       gl.viewport(0, 0, canvas.width, canvas.height);
     };
 
     resize();
     window.addEventListener("resize", resize);
 
-    const ripples: RippleEvent[] = [];
-    const spawnRipple = (nx: number, ny: number, strength = 1, ageOffset = 0) => {
-      const now = performance.now() / 1000;
-      if (ripples.length >= 8) ripples.shift();
-      ripples.push({
-        x: nx,
-        y: ny,
-        startTime: now - ageOffset,
-        strength,
-      });
-    };
-
-    // 首屏错峰 2 处清晰涟漪，保持开屏节奏感
-    spawnRipple(0.26, 0.62, 1.1, 0.2);
-    spawnRipple(0.74, 0.56, 1.0, 0.85);
-
-    let lastMove = 0;
-    const onPointerMove = (e: PointerEvent) => {
-      const now = performance.now();
-      if (now - lastMove < 120) return;
-      lastMove = now;
-      const ny = e.clientY / Math.max(height, 1);
-      if (ny < 0.18) return;
-      spawnRipple(e.clientX / Math.max(width, 1), ny, 1.15);
-    };
-
-    const onPointerDown = (e: PointerEvent) => {
-      const ny = e.clientY / Math.max(height, 1);
-      if (ny < 0.15) return;
-      spawnRipple(e.clientX / Math.max(width, 1), ny, 1.55);
-    };
-
-    window.addEventListener("pointermove", onPointerMove, { passive: true });
-    window.addEventListener("pointerdown", onPointerDown, { passive: true });
-
     let rafId = 0;
-    let lastAutoSpawn = performance.now() / 1000;
-    const rippleArray = new Float32Array(8 * 4);
-
     const render = () => {
-      const nowSec = performance.now() / 1000;
-
-      if (nowSec - lastAutoSpawn > 1.15) {
-        lastAutoSpawn = nowSec;
-        spawnRipple(
-          0.14 + Math.random() * 0.72,
-          0.35 + Math.random() * 0.55,
-          0.95 + Math.random() * 0.35
-        );
-      }
-
       if (textureReady) {
-        for (let i = 0; i < 8; i++) {
-          const r = ripples[i];
-          if (r) {
-            const age = nowSec - r.startTime;
-            if (age > 0 && age < 4.5) {
-              rippleArray[i * 4] = r.x;
-              rippleArray[i * 4 + 1] = r.y;
-              rippleArray[i * 4 + 2] = age;
-              rippleArray[i * 4 + 3] = r.strength;
-            } else {
-              rippleArray[i * 4 + 2] = -1;
-            }
-          } else {
-            rippleArray[i * 4 + 2] = -1;
-          }
-        }
-
         gl.uniform1i(uTexture, 0);
         gl.uniform2f(uResolution, canvas.width, canvas.height);
         gl.uniform2f(uTexSize, texWidth, texHeight);
-        gl.uniform1f(uTime, nowSec);
+        gl.uniform1f(uTime, performance.now() / 1000);
         gl.uniform1f(uBrighten, brighten ? 1.0 : 0.0);
-        gl.uniform4fv(uRipples, rippleArray);
-
         gl.drawArrays(gl.TRIANGLES, 0, 6);
       }
-
       rafId = window.requestAnimationFrame(render);
     };
 
@@ -324,8 +214,6 @@ export function WaterRippleBackdrop({
       destroyed = true;
       window.cancelAnimationFrame(rafId);
       window.removeEventListener("resize", resize);
-      window.removeEventListener("pointermove", onPointerMove);
-      window.removeEventListener("pointerdown", onPointerDown);
       gl.deleteTexture(texture);
       gl.deleteBuffer(buffer);
       gl.deleteProgram(program);
