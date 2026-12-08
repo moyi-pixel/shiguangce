@@ -46,8 +46,9 @@ export default function InterviewPage() {
   const backdrop = (
     <WaterRippleBackdrop
       imageUrl="/scenes/bg-lake.jpg"
-      tintClass="bg-gradient-to-b from-cyan-950/10 via-transparent to-teal-950/25"
+      tintClass="bg-gradient-to-b from-white/10 via-transparent to-cyan-100/15"
       enableRipple
+      brighten
     />
   );
 

@@ -133,6 +133,7 @@ export default async function AlbumPage({
         imageUrl={theme.backdropImage}
         tintClass={theme.backdropTintClass}
         enableRipple={theme.id === "daylight" || theme.id === "night"}
+        brighten={theme.id === "daylight"}
       />
 
       <main className="w-full max-w-4xl space-y-20 px-5 pb-16 pt-6 sm:px-8 print:max-w-2xl print:space-y-10 print:py-4">

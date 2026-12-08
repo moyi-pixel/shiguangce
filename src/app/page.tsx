@@ -6,8 +6,9 @@ export default function Home() {
     <div className="relative flex flex-1 flex-col items-center justify-center overflow-hidden p-6 sm:p-10">
       <WaterRippleBackdrop
         imageUrl="/scenes/bg-lake.jpg"
-        tintClass="bg-gradient-to-b from-cyan-950/10 via-transparent to-teal-950/25"
+        tintClass="bg-gradient-to-b from-white/10 via-transparent to-cyan-100/15"
         enableRipple
+        brighten
       />
 
       {/* 中景：水波毛玻璃卡片，与冷色碧蓝湖水形成冷暖撞色层次 */}

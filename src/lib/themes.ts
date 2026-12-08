@@ -62,7 +62,7 @@ export const ALBUM_THEMES: Record<AlbumStyleId, AlbumTheme> = {
     badgeColor: "bg-emerald-500",
     backdropImage: "/scenes/bg-lake.jpg",
     backdropTintClass:
-      "bg-gradient-to-b from-cyan-950/5 via-transparent to-teal-950/20",
+      "bg-gradient-to-b from-white/10 via-transparent to-cyan-100/15",
     progressBarClass: "bg-gradient-to-r from-teal-500 via-emerald-500 to-amber-400",
     isDarkCanvas: false,
     frameClass:
