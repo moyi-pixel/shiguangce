@@ -36,15 +36,16 @@ vec2 getCoverUv(vec2 uv, vec2 viewRes, vec2 texRes) {
 }
 
 float waveField(vec2 p, float t) {
-  // 纯净单一海风方向：只有顺风推进的涌浪，无任何点波或交叉波
-  vec2 windDir = normalize(vec2(0.14, 0.99));
+  // 统一和煦海风方向：细密、轻柔、同向推进的微风波纹
+  vec2 windDir = normalize(vec2(0.12, 0.993));
   float u = dot(p, windDir);
   float v = dot(p, vec2(-windDir.y, windDir.x));
-  float gentleArc = sin(v * 1.4 - t * 0.3) * 0.24;
+  float gentleArc = sin(v * 2.2 - t * 0.35) * 0.28;
 
-  float swell1 = sin(u * 10.0 - t * 2.45 + gentleArc) * 0.65;
-  float swell2 = sin(u * 19.0 - t * 3.25) * 0.25;
-  return swell1 + swell2;
+  float r1 = sin(u * 34.0 - t * 2.7 + gentleArc) * 0.50;
+  float r2 = sin(u * 58.0 - t * 3.5 + gentleArc * 0.5) * 0.32;
+  float r3 = sin(u * 86.0 - t * 4.2) * 0.18;
+  return r1 + r2 + r3;
 }
 
 void main() {
@@ -62,7 +63,7 @@ void main() {
   float hy = waveField(wp + vec2(0.0, eps), u_time);
   vec2 waveGrad = vec2(hx - h0, hy - h0) / eps;
 
-  vec2 disp = waveGrad * 0.00145 * waterMask * (0.65 + 0.55 * v_uv.y);
+  vec2 disp = waveGrad * 0.00030 * waterMask * (0.72 + 0.42 * v_uv.y);
 
   vec2 sampleUv = clamp(coverUv + disp, vec2(0.002), vec2(0.998));
   vec3 color = texture2D(u_texture, sampleUv).rgb;
@@ -73,11 +74,11 @@ void main() {
     color = mix(vec3(luma), color, 1.24);
   }
 
-  // 顺着海风波峰整齐流动的阳光高光
-  vec3 normal = normalize(vec3(-waveGrad.x * 0.036, -waveGrad.y * 0.036, 1.0));
-  vec3 lightDir = normalize(vec3(0.18, -0.45, 0.87));
-  float spec = pow(max(dot(normal, lightDir), 0.0), 18.0);
-  color += vec3(0.84, 0.98, 1.0) * spec * (u_brighten > 0.5 ? 0.32 : 0.19) * waterMask;
+  // 和煦微风下的细腻波峰高光，保持轻快节奏感
+  vec3 normal = normalize(vec3(-waveGrad.x * 0.014, -waveGrad.y * 0.014, 1.0));
+  vec3 lightDir = normalize(vec3(0.16, -0.45, 0.88));
+  float spec = pow(max(dot(normal, lightDir), 0.0), 16.0);
+  color += vec3(0.90, 0.99, 0.98) * spec * (u_brighten > 0.5 ? 0.25 : 0.15) * waterMask;
 
   gl_FragColor = vec4(clamp(color, 0.0, 1.0), 1.0);
 }
