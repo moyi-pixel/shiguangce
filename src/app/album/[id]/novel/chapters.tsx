@@ -30,9 +30,12 @@ export function NovelChapters({
     setLoading(true);
     setError(null);
     try {
-      const res = await fetch(`/api/album/${albumId}/novel`, {
-        cache: "no-store",
-      });
+      const [res] = await Promise.all([
+        fetch(`/api/album/${albumId}/novel`, {
+          cache: "no-store",
+        }),
+        new Promise((resolve) => setTimeout(resolve, 4000)),
+      ]);
       const raw = await res.text();
       let d: { novel?: ApiNovel; error?: string } = {};
       try {

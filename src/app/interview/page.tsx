@@ -29,11 +29,14 @@ export default function InterviewPage() {
     setSubmitting(true);
     setError(null);
     try {
-      const res = await fetch("/api/album/generate", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ answers, style }),
-      });
+      const [res] = await Promise.all([
+        fetch("/api/album/generate", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ answers, style }),
+        }),
+        new Promise((resolve) => setTimeout(resolve, 4000)),
+      ]);
       const data = await res.json();
       if (!res.ok) throw new Error(data.error ?? "生成失败");
       router.push(`/album/${data.albumId}`);

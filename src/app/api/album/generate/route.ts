@@ -1,7 +1,8 @@
-import { NextRequest, NextResponse } from "next/server";
+import { NextRequest, NextResponse, after } from "next/server";
 import { randomUUID } from "crypto";
-import { createAlbum } from "@/lib/db";
+import { createAlbum, saveAlbumNovel } from "@/lib/db";
 import { generateAlbum } from "@/lib/album";
+import { generateNovel } from "@/lib/novel";
 import { getAlbumTheme } from "@/lib/themes";
 
 export const maxDuration = 60;
@@ -32,6 +33,18 @@ export async function POST(req: NextRequest) {
       answers: JSON.stringify(answers),
       content: JSON.stringify(content),
       style: theme.id,
+    });
+
+    // 建册完成的瞬间在服务端后台抢跑写番外小说，替前端“偷秒”
+    after(async () => {
+      try {
+        const { novel, source: novelSource } = await generateNovel(content);
+        if (novelSource === "glm") {
+          await saveAlbumNovel(albumId, JSON.stringify(novel));
+        }
+      } catch (err) {
+        console.warn("后台预生成番外小说失败:", err);
+      }
     });
 
     return NextResponse.json({ albumId, source, style: theme.id, content });
