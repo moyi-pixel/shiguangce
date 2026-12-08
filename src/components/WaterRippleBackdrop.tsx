@@ -36,15 +36,15 @@ vec2 getCoverUv(vec2 uv, vec2 viewRes, vec2 texRes) {
 }
 
 float waveField(vec2 uv, float coverY, float aspect, float t) {
-  // 真实透视映射（岸线在 coverY ≈ 0.21，越远波纹越密，越近越舒展）
-  float distFromShore = max(coverY - 0.16, 0.06);
-  float perspY = clamp(0.45 / distFromShore, 0.8, 5.5);
+  // 真实透视映射（岸线在 coverY ≈ 0.21，远密近疏）
+  float distFromShore = max(coverY - 0.14, 0.06);
+  float perspY = clamp(1.0 / distFromShore, 1.1, 8.0);
 
-  // 严格匹配原图中的水平波纹方向，沿单一微风方向轻柔推进
+  // 严格匹配原图水平波纹，沿统一微风节奏推进
   float x = uv.x * aspect;
-  float w1 = sin(perspY * 5.2 - t * 1.45 + sin(x * 2.4 - t * 0.55) * 0.45) * 0.55;
-  float w2 = sin(perspY * 9.5 - t * 1.95 - x * 1.2) * 0.30;
-  float w3 = sin(x * 4.5 - t * 1.15 + perspY * 2.0) * 0.15;
+  float w1 = sin(perspY * 8.5 - t * 2.2 + sin(x * 2.6 - t * 0.65) * 0.45) * 0.55;
+  float w2 = sin(perspY * 15.5 - t * 2.9 - x * 1.3) * 0.30;
+  float w3 = sin(x * 4.8 - t * 1.45 + perspY * 2.8) * 0.15;
   return w1 + w2 + w3;
 }
 
@@ -55,33 +55,33 @@ void main() {
   // 精确对齐原图 21% 处的湖岸线，岸上树木完全静止，水面柔和过渡
   float waterMask = smoothstep(0.21, 0.28, coverUv.y);
 
-  float eps = 0.003;
+  float eps = 0.0025;
   float h0 = waveField(v_uv, coverUv.y, aspect, u_time);
   float hx = waveField(v_uv + vec2(eps / aspect, 0.0), coverUv.y, aspect, u_time);
   float hy = waveField(v_uv + vec2(0.0, eps), coverUv.y, aspect, u_time);
   vec2 waveGrad = vec2(hx - h0, hy - h0) / eps;
 
-  // 符合湖面倒影光学：水平微摆带动垂直树影自然波动，纵向轻微呼吸，不破坏原图水波
+  // 清晰可见的倒影水平微摆 + 轻柔纵向波浪起伏（约 6~10px，既有活水感又顺滑自然）
   float depthScale = smoothstep(0.20, 0.85, coverUv.y);
   vec2 disp = vec2(
-    waveGrad.x * 0.00055 + h0 * 0.0014,
-    waveGrad.y * 0.00018
-  ) * waterMask * (0.45 + 0.55 * depthScale);
+    waveGrad.x * 0.0018 + h0 * 0.0046,
+    waveGrad.y * 0.00042
+  ) * waterMask * (0.55 + 0.45 * depthScale);
 
   vec2 sampleUv = clamp(coverUv + disp, vec2(0.002), vec2(0.998));
   vec3 color = texture2D(u_texture, sampleUv).rgb;
 
   if (u_brighten > 0.5) {
-    color = color * 1.14 + vec3(0.015, 0.035, 0.035);
+    color = color * 1.15 + vec3(0.015, 0.035, 0.035);
     float luma = dot(color, vec3(0.299, 0.587, 0.114));
-    color = mix(vec3(luma), color, 1.22);
+    color = mix(vec3(luma), color, 1.24);
   }
 
-  // 极克制的自然水光通透感，不再叠加违和的白色条纹
-  vec3 normal = normalize(vec3(-waveGrad.x * 0.008, -waveGrad.y * 0.008, 1.0));
+  // 柔和自然的水波反光（不刺眼、不成白条，但能清晰看清波纹流动）
+  vec3 normal = normalize(vec3(-waveGrad.x * 0.014, -waveGrad.y * 0.014, 1.0));
   vec3 lightDir = normalize(vec3(0.12, -0.45, 0.88));
-  float spec = pow(max(dot(normal, lightDir), 0.0), 20.0);
-  color += vec3(0.85, 0.98, 1.0) * spec * 0.045 * waterMask;
+  float spec = pow(max(dot(normal, lightDir), 0.0), 18.0);
+  color += vec3(0.84, 0.98, 1.0) * spec * (u_brighten > 0.5 ? 0.14 : 0.09) * waterMask;
 
   gl_FragColor = vec4(clamp(color, 0.0, 1.0), 1.0);
 }
