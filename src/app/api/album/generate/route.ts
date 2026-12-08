@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { randomUUID } from "crypto";
-import { getDb } from "@/lib/db";
+import { createAlbum } from "@/lib/db";
 import { generateAlbum } from "@/lib/album";
 import { getAlbumTheme } from "@/lib/themes";
 
@@ -25,10 +25,12 @@ export async function POST(req: NextRequest) {
     const { content, source } = await generateAlbum(answers);
     const albumId = randomUUID();
 
-    const db = getDb();
-    db.prepare(
-      "INSERT INTO albums (id, answers, content, style) VALUES (?, ?, ?, ?)"
-    ).run(albumId, JSON.stringify(answers), JSON.stringify(content), theme.id);
+    await createAlbum({
+      id: albumId,
+      answers: JSON.stringify(answers),
+      content: JSON.stringify(content),
+      style: theme.id,
+    });
 
     return NextResponse.json({ albumId, source, style: theme.id, content });
   } catch (err) {

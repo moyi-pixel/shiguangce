@@ -1,6 +1,6 @@
 import { notFound } from "next/navigation";
 import Link from "next/link";
-import { getDb } from "@/lib/db";
+import { getAlbum } from "@/lib/db";
 import { AlbumContent } from "@/lib/questions";
 import { getSceneArt, pickSceneIds } from "@/components/illustrations";
 import { Watermark } from "@/components/Watermark";
@@ -12,22 +12,14 @@ import { resolveAvailableScenes, resolveSceneId } from "@/lib/sceneFiles";
 // 每本小说按请求实时读库
 export const instant = false;
 
-interface AlbumRow {
-  content: string;
-  style: string | null;
-  paid: number;
-}
-
 export default async function NovelPage({
   params,
 }: {
   params: Promise<{ id: string }>;
 }) {
   const { id } = await params;
-  const row = getDb()
-    .prepare("SELECT content, style, paid FROM albums WHERE id = ?")
-    .get(id) as AlbumRow | undefined;
-  if (!row) notFound();
+  const row = await getAlbum(id);
+  if (!row || !row.content) notFound();
 
   const content = JSON.parse(row.content) as AlbumContent;
   const paid = !!row.paid;

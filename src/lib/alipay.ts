@@ -53,6 +53,8 @@ export async function createPagePay(opts: {
   outTradeNo: string;
   totalAmount: string;
   subject: string;
+  notifyUrl?: string;
+  returnUrl?: string;
 }): Promise<string> {
   const params: Record<string, unknown> = {
     bizContent: {
@@ -62,11 +64,13 @@ export async function createPagePay(opts: {
       subject: opts.subject,
     },
   };
-  if (process.env.ALIPAY_NOTIFY_URL) {
-    params.notify_url = process.env.ALIPAY_NOTIFY_URL;
+  const notifyUrl = opts.notifyUrl ?? process.env.ALIPAY_NOTIFY_URL;
+  const returnUrl = opts.returnUrl ?? process.env.ALIPAY_RETURN_URL;
+  if (notifyUrl) {
+    params.notify_url = notifyUrl;
   }
-  if (process.env.ALIPAY_RETURN_URL) {
-    params.return_url = process.env.ALIPAY_RETURN_URL;
+  if (returnUrl) {
+    params.return_url = returnUrl;
   }
   return getAlipay().pageExec("alipay.trade.page.pay", params);
 }

@@ -1,13 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
-import { getDb } from "@/lib/db";
+import { getAlbum, saveAlbumNovel } from "@/lib/db";
 import { AlbumContent } from "@/lib/questions";
 import { generateNovel, NovelContent } from "@/lib/novel";
-
-interface AlbumRow {
-  content: string;
-  novel: string | null;
-  paid: number;
-}
 
 /** 免费预览章节数：第 1 章全文，其余服务端裁剪不下发正文 */
 const FREE_CHAPTERS = 1;
@@ -17,10 +11,8 @@ export async function GET(
   { params }: { params: Promise<{ id: string }> }
 ) {
   const { id } = await params;
-  const row = getDb()
-    .prepare("SELECT content, novel, paid FROM albums WHERE id = ?")
-    .get(id) as AlbumRow | undefined;
-  if (!row) {
+  const row = await getAlbum(id);
+  if (!row || !row.content) {
     return NextResponse.json({ error: "拾光册不存在" }, { status: 404 });
   }
 
@@ -37,9 +29,7 @@ export async function GET(
       const result = await generateNovel(JSON.parse(row.content) as AlbumContent);
       novel = result.novel;
       source = result.source;
-      getDb()
-        .prepare("UPDATE albums SET novel = ? WHERE id = ?")
-        .run(JSON.stringify(novel), id);
+      await saveAlbumNovel(id, JSON.stringify(novel));
     } catch (err) {
       console.error("生成小说失败:", err);
       return NextResponse.json({ error: "小说生成失败，请重试" }, { status: 500 });

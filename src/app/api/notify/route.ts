@@ -1,13 +1,6 @@
 import { NextRequest } from "next/server";
-import { getDb } from "@/lib/db";
+import { getOrder, markOrderPaid } from "@/lib/db";
 import { getAlipay } from "@/lib/alipay";
-
-interface OrderRow {
-  out_trade_no: string;
-  album_id: string;
-  amount: string;
-  status: string;
-}
 
 /**
  * 支付宝异步通知（唯一可信支付依据）。
@@ -38,10 +31,7 @@ export async function POST(req: NextRequest) {
     trade_status,
   } = params;
 
-  const db = getDb();
-  const order = db
-    .prepare("SELECT * FROM orders WHERE out_trade_no = ?")
-    .get(out_trade_no) as OrderRow | undefined;
+  const order = await getOrder(out_trade_no);
   if (!order) {
     return new Response("order not found", { status: 400 });
   }
@@ -56,12 +46,7 @@ export async function POST(req: NextRequest) {
     (trade_status === "TRADE_SUCCESS" || trade_status === "TRADE_FINISHED") &&
     order.status !== "paid"
   ) {
-    db.prepare(
-      "UPDATE orders SET status='paid', trade_no=?, paid_at=datetime('now','localtime') WHERE out_trade_no=? AND status!='paid'"
-    ).run(trade_no ?? null, out_trade_no);
-    if (order.album_id) {
-      db.prepare("UPDATE albums SET paid=1 WHERE id=?").run(order.album_id);
-    }
+    await markOrderPaid(out_trade_no, order.album_id, trade_no ?? null);
   }
 
   return new Response("success");

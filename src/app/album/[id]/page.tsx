@@ -1,6 +1,6 @@
 import { notFound } from "next/navigation";
 import Link from "next/link";
-import { getDb } from "@/lib/db";
+import { getAlbum } from "@/lib/db";
 import { AlbumContent } from "@/lib/questions";
 import { getSceneArt, pickSceneIds } from "@/components/illustrations";
 import { PreviewChip, Watermark } from "@/components/Watermark";
@@ -11,12 +11,6 @@ import { resolveAvailableScenes, resolveSceneId } from "@/lib/sceneFiles";
 
 // 每本拾光册按请求实时读库，不做静态预渲染
 export const instant = false;
-
-interface AlbumRow {
-  content: string;
-  style: string | null;
-  paid: number;
-}
 
 /** 情绪曲线：手绘感折线 + 节点爱心，呼应每一章的情绪值 */
 function CurveChart({ curve }: { curve: number[] }) {
@@ -90,10 +84,8 @@ export default async function AlbumPage({
   params: Promise<{ id: string }>;
 }) {
   const { id } = await params;
-  const row = getDb()
-    .prepare("SELECT content, style, paid FROM albums WHERE id = ?")
-    .get(id) as AlbumRow | undefined;
-  if (!row) notFound();
+  const row = await getAlbum(id);
+  if (!row || !row.content) notFound();
 
   const content = JSON.parse(row.content) as AlbumContent;
   const paid = !!row.paid;

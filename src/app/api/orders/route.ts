@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { randomUUID } from "crypto";
-import { getDb } from "@/lib/db";
+import { createOrder, ensureAlbumStub } from "@/lib/db";
 import { createPagePay } from "@/lib/alipay";
 
 /** 收费档位（元）。后面加档位只改这里。 */
@@ -29,15 +29,25 @@ export async function POST(req: NextRequest) {
       .padStart(6, "0")}`;
     const subject = "周年拾光册·高清解锁";
 
-    const payForm = await createPagePay({ outTradeNo, totalAmount: amount, subject });
+    const origin = (
+      process.env.APP_BASE_URL || req.nextUrl.origin
+    ).replace(/\/$/, "");
+    const isLocal = origin.includes("localhost") || origin.includes("127.0.0.1");
+    const notifyUrl =
+      process.env.ALIPAY_NOTIFY_URL ||
+      (!isLocal ? `${origin}/api/notify` : undefined);
+    const returnUrl = process.env.ALIPAY_RETURN_URL || `${origin}/paid`;
 
-    const db = getDb();
-    db.prepare(
-      "INSERT INTO albums (id) VALUES (?) ON CONFLICT(id) DO NOTHING"
-    ).run(albumId);
-    db.prepare(
-      "INSERT INTO orders (out_trade_no, album_id, amount, subject) VALUES (?, ?, ?, ?)"
-    ).run(outTradeNo, albumId, amount, subject);
+    const payForm = await createPagePay({
+      outTradeNo,
+      totalAmount: amount,
+      subject,
+      notifyUrl,
+      returnUrl,
+    });
+
+    await ensureAlbumStub(albumId);
+    await createOrder({ outTradeNo, albumId, amount, subject });
 
     return NextResponse.json({ outTradeNo, albumId, payForm });
   } catch (err) {
