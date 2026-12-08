@@ -7,6 +7,7 @@ export interface NovelChapter {
 }
 
 export interface NovelContent {
+  v?: number;
   title: string;
   hook: string;
   chapters: NovelChapter[];
@@ -14,6 +15,7 @@ export interface NovelContent {
 
 /** 无 GLM key 时的预置小说（独立剧情向连载，不与长卷图注重复） */
 export const MOCK_NOVEL: NovelContent = {
+  v: 2,
   title: "把日子过成滚烫的诗",
   hook: "如果你以为这一年只是平凡的重复，那大概是因为你还没从第三人称回望过自己。",
   chapters: [
@@ -75,6 +77,7 @@ function parseNovel(raw: string): NovelContent | null {
       : [];
     if (chapters.length < 3) return null;
     return {
+      v: 2,
       title: String(obj.title ?? "你的一年").slice(0, 20),
       hook: String(obj.hook ?? "").slice(0, 60),
       chapters,

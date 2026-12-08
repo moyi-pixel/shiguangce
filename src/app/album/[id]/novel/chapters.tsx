@@ -87,37 +87,55 @@ export function NovelChapters({
 
       {/* 正文直接铺满夜空画布 */}
       <div className="space-y-12">
-        {novel.chapters.map((c, i) => (
-          <article key={i} className="space-y-4">
-            <div className="space-y-1">
-              <p className="font-mono text-[11px] tracking-widest text-amber-300/80">
-                CHAPTER {String(i + 1).padStart(2, "0")}
-              </p>
-              <h3 className="text-xl font-bold tracking-tight text-white">
-                {c.title}
-              </h3>
-            </div>
-            {c.text ? (
+        {novel.chapters
+          .filter((c) => !!c.text)
+          .map((c, i) => (
+            <article key={i} className="space-y-4">
+              <div className="space-y-1">
+                <p className="font-mono text-[11px] tracking-widest text-amber-300/80">
+                  CHAPTER {String(i + 1).padStart(2, "0")}
+                </p>
+                <h3 className="text-xl font-bold tracking-tight text-white">
+                  {c.title}
+                </h3>
+              </div>
               <div className="space-y-5 text-[16px] leading-8 text-zinc-100/90 drop-shadow-[0_1px_2px_rgba(0,0,0,0.6)]">
-                {c.text.split(/\n{2,}/).map((para, idx) => (
+                {(c.text ?? "").split(/\n{2,}/).map((para, idx) => (
                   <p key={idx} className="indent-8">
                     {para.trim()}
                   </p>
                 ))}
               </div>
-            ) : (
-              <div className="space-y-2 rounded-2xl border border-dashed border-amber-300/35 bg-black/35 p-6 text-center backdrop-blur-sm">
-                <p className="text-xl">🔒</p>
-                <p className="text-sm font-medium text-amber-100">
-                  本章剧情待解锁
-                </p>
-                <p className="text-xs text-zinc-300/80">
-                  解锁全本即可在夜空下继续阅读后续章节
-                </p>
-              </div>
-            )}
-          </article>
-        ))}
+            </article>
+          ))}
+
+        {novel.chapters.some((c) => !c.text) && (
+          <div className="space-y-3 border-t border-white/15 pt-8">
+            <p className="text-xs tracking-[0.25em] text-amber-200/75">
+              后 续 待 解 锁 章 节
+            </p>
+            <div className="divide-y divide-white/10 rounded-2xl border border-white/15 bg-black/30 backdrop-blur-sm">
+              {novel.chapters.map((c, i) =>
+                c.text ? null : (
+                  <div
+                    key={i}
+                    className="flex items-center justify-between px-5 py-3.5 text-sm"
+                  >
+                    <div className="flex items-baseline gap-3">
+                      <span className="font-mono text-xs text-amber-300/75">
+                        CH {String(i + 1).padStart(2, "0")}
+                      </span>
+                      <span className="font-medium text-zinc-100">
+                        {c.title}
+                      </span>
+                    </div>
+                    <span className="text-xs text-zinc-400">🔒 待解锁</span>
+                  </div>
+                )
+              )}
+            </div>
+          </div>
+        )}
       </div>
     </section>
   );

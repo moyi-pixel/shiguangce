@@ -22,7 +22,7 @@ export async function GET(
   let novel: NovelContent;
   let source: "glm" | "mock" | "cache";
   const cachedNovel = row.novel ? (JSON.parse(row.novel) as NovelContent) : null;
-  if (cachedNovel && cachedNovel.title !== "把日子过成烟火") {
+  if (cachedNovel && cachedNovel.v === 2) {
     novel = cachedNovel;
     source = "cache";
   } else {
