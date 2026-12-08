@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { INTERVIEW_QUESTIONS } from "@/lib/questions";
 import { ALBUM_THEMES, type AlbumStyleId } from "@/lib/themes";
+import { WaterRippleBackdrop } from "@/components/WaterRippleBackdrop";
 
 const THEME_LIST = Object.values(ALBUM_THEMES);
 
@@ -43,24 +44,18 @@ export default function InterviewPage() {
   }
 
   const backdrop = (
-    <>
-      <div
-        aria-hidden="true"
-        className="fixed inset-0 -z-20 scale-105 bg-cover bg-center blur-[3px]"
-        style={{ backgroundImage: "url('/scenes/bg-lake.jpg')" }}
-      />
-      <div
-        aria-hidden="true"
-        className="fixed inset-0 -z-10 bg-gradient-to-b from-cyan-950/10 via-transparent to-teal-950/25"
-      />
-    </>
+    <WaterRippleBackdrop
+      imageUrl="/scenes/bg-lake.jpg"
+      tintClass="bg-gradient-to-b from-cyan-950/10 via-transparent to-teal-950/25"
+      enableRipple
+    />
   );
 
   if (done) {
     return (
       <div className="relative flex flex-1 flex-col items-center justify-center p-6">
         {backdrop}
-        <div className="flex w-full max-w-md flex-col items-center gap-6 rounded-3xl border border-white/80 bg-[#fffdf8]/88 p-7 shadow-2xl shadow-teal-950/20 backdrop-blur-xl sm:p-9">
+        <div className="liquid-glass flex w-full max-w-md flex-col items-center gap-6 rounded-3xl border border-white/80 bg-[#fffdf8]/80 p-7 backdrop-blur-xl sm:p-9">
           <div className="space-y-2 text-center">
             <p className="text-4xl">📖</p>
             <h1 className="font-serif text-2xl font-bold text-stone-800">
@@ -133,7 +128,7 @@ export default function InterviewPage() {
   return (
     <div className="relative flex flex-1 flex-col items-center justify-center p-6">
       {backdrop}
-      <main className="flex w-full max-w-md flex-col gap-7 rounded-3xl border border-white/80 bg-[#fffdf8]/88 p-7 shadow-2xl shadow-teal-950/20 backdrop-blur-xl sm:p-9">
+      <main className="liquid-glass flex w-full max-w-md flex-col gap-7 rounded-3xl border border-white/80 bg-[#fffdf8]/80 p-7 backdrop-blur-xl sm:p-9">
         <div className="flex gap-1.5">
           {INTERVIEW_QUESTIONS.map((_, i) => (
             <div

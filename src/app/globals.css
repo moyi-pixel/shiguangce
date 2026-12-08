@@ -160,3 +160,17 @@ body {
   50% { transform: rotate(2deg); }
 }
 .ill-rock { animation: ill-rock 4.4s ease-in-out infinite; transform-box: fill-box; transform-origin: 50% 100%; }
+
+/* 水波玻璃（Liquid Glass）：透亮顶部内高光 + 极淡斜向水光质感 */
+.liquid-glass {
+  box-shadow:
+    0 24px 60px -15px rgba(13, 148, 136, 0.24),
+    inset 0 1px 1px rgba(255, 255, 255, 0.85),
+    inset 0 -1px 1px rgba(13, 148, 136, 0.08);
+  background-image: linear-gradient(
+    135deg,
+    rgba(255, 255, 255, 0.35) 0%,
+    rgba(255, 255, 255, 0.05) 45%,
+    rgba(204, 251, 241, 0.18) 100%
+  );
+}

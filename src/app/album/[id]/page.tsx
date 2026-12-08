@@ -11,6 +11,7 @@ import {
   RevealSection,
   ScrollProgressBar,
 } from "@/components/AlbumScrollMotion";
+import { WaterRippleBackdrop } from "@/components/WaterRippleBackdrop";
 
 // 每本拾光册按请求实时读库，不做静态预渲染
 export const instant = false;
@@ -128,15 +129,10 @@ export default async function AlbumPage({
       <ScrollProgressBar barClass={theme.progressBarClass} />
       <NovelPrefetch albumId={id} />
 
-      {/* 主题实景远景层：轻虚化保留真实水色/星空/秋林层次，不盖死灰遮罩 */}
-      <div
-        aria-hidden="true"
-        className="pointer-events-none fixed inset-0 -z-20 scale-105 bg-cover bg-center blur-[3px] print:hidden"
-        style={{ backgroundImage: `url('${theme.backdropImage}')` }}
-      />
-      <div
-        aria-hidden="true"
-        className={`pointer-events-none fixed inset-0 -z-10 print:hidden ${theme.backdropTintClass}`}
+      <WaterRippleBackdrop
+        imageUrl={theme.backdropImage}
+        tintClass={theme.backdropTintClass}
+        enableRipple={theme.id === "daylight" || theme.id === "night"}
       />
 
       <main className="w-full max-w-4xl space-y-20 px-5 pb-16 pt-6 sm:px-8 print:max-w-2xl print:space-y-10 print:py-4">
@@ -176,7 +172,7 @@ export default async function AlbumPage({
                   <div
                     className={`space-y-3 rounded-2xl p-6 md:col-span-5 ${
                       imageFirst ? "md:order-2" : "md:order-1"
-                    } ${theme.surfaceClass}`}
+                    } ${theme.surfaceClass} ${theme.id === "daylight" ? "liquid-glass" : ""}`}
                   >
                     <p
                       className={`font-mono text-xs tracking-[0.2em] ${theme.accentTextClass}`}
