@@ -30,7 +30,9 @@ export function NovelChapters({
     setLoading(true);
     setError(null);
     try {
-      const res = await fetch(`/api/album/${albumId}/novel`);
+      const res = await fetch(`/api/album/${albumId}/novel`, {
+        cache: "no-store",
+      });
       const raw = await res.text();
       let d: { novel?: ApiNovel; error?: string } = {};
       try {

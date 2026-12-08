@@ -90,7 +90,7 @@ export async function generateNovel(
   album: AlbumContent
 ): Promise<{ novel: NovelContent; source: "glm" | "mock" }> {
   try {
-    const raw = await glmChat(buildNovelMessages(album), 12000);
+    const raw = await glmChat(buildNovelMessages(album), 35000);
     if (raw) {
       const parsed = parseNovel(raw);
       if (parsed) return { novel: parsed, source: "glm" };
@@ -130,7 +130,7 @@ export async function completeNovelRest(
           content: `书名《${novel.title}》，年度主题《${album.title}》。前两章梗概：\n${prevSummary}\n\n请续写以下章节：${targets}`,
         },
       ],
-      8500
+      25000
     );
     if (raw) {
       const m = raw.match(/\{[\s\S]*\}/);
