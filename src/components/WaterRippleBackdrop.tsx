@@ -115,16 +115,19 @@ void main() {
   float x = v_uv.x * aspect;
   float y = v_uv.y;
 
-  // 湖泊小尺度、急促细密的阵风波纹（不再是大海宽波）
-  float gust = 0.72 + 0.28 * sin(x * 2.4 + y * 1.6 - st * 1.35);
-  float phase1 = y * 68.0 - st * 4.8 + sin(x * 10.0 - st * 1.6) * 0.75;
-  float phase2 = y * 115.0 - st * 6.4 + cos(x * 18.0 + st * 1.2) * 0.50;
+  // 湖泊小尺度急促阵风波纹：加入有机相位扰动与轻微透视，消除机械贴图感
+  float persp = 1.0 + (1.0 - y) * 0.45;
+  float warp = sin(x * 4.3 + y * 5.1 - st * 0.9) * 0.55 + cos(x * 7.8 - y * 3.7 + st * 0.7) * 0.35;
+  float gust = 0.70 + 0.30 * sin(x * 2.1 + y * 1.4 - st * 1.35 + warp * 0.4);
+
+  float phase1 = y * 64.0 * persp - st * 4.8 + sin(x * 9.2 - st * 1.5 + warp) * 0.85;
+  float phase2 = y * 108.0 * persp - st * 6.4 + cos(x * 16.5 + st * 1.2 - warp * 0.7) * 0.60;
 
   float wave = sin(phase1) * 0.62 + sin(phase2) * 0.38;
   float slope = cos(phase1) * 0.62 + cos(phase2) * 0.38;
 
   // 克制的小幅折射，保持岸线与树影清晰，同时体现急风吹拂的灵动感
-  float depthScale = 0.55 + 0.45 * y;
+  float depthScale = 0.50 + 0.50 * y;
   vec2 disp = vec2(wave * u_dispX, slope * u_dispY) * waterMask * depthScale * gust;
 
   vec2 sampleUv = clamp(coverUv + disp, vec2(0.002), vec2(0.998));
@@ -132,17 +135,20 @@ void main() {
 
   if (u_brighten > 0.5) {
     color = color * 1.15 + vec3(0.015, 0.035, 0.035);
-    float luma = dot(color, vec3(0.299, 0.587, 0.114));
-    color = mix(vec3(luma), color, 1.24);
+    float lumaBoost = dot(color, vec3(0.299, 0.587, 0.114));
+    color = mix(vec3(lumaBoost), color, 1.24);
   }
 
   // 轻柔紧凑的波面明暗
   color *= 1.0 + slope * u_shade * waterMask * gust;
 
-  // 细碎灵动的湖面波峰闪光，随阵风沙沙流动
-  float crest = pow(max(0.0, slope), 3.4);
-  float rippleCell = 0.55 + 0.45 * sin(x * 24.0 - st * 2.6 + y * 8.0);
-  color += vec3(0.84, 0.99, 1.0) * crest * u_crest * rippleCell * gust * waterMask;
+  // 融进湖水自身色彩的波峰柔光（根据水体自身亮度自适应，不再浮在表面像贴图）
+  float waterLuma = dot(color, vec3(0.299, 0.587, 0.114));
+  float lightAdapt = smoothstep(0.12, 0.72, waterLuma);
+  float crest = pow(max(0.0, slope), 3.6);
+  float organicBreak = 0.45 + 0.55 * sin(x * 19.0 - st * 2.5 + warp * 2.0) * cos(y * 14.0 + st * 1.3);
+  vec3 glintColor = mix(color * 1.55, vec3(0.76, 0.98, 0.99), 0.32);
+  color += glintColor * crest * u_crest * max(0.0, organicBreak) * (0.45 + 0.55 * lightAdapt) * gust * waterMask;
 
   gl_FragColor = vec4(clamp(color, 0.0, 1.0), 1.0);
 }
