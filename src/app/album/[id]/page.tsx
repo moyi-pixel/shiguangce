@@ -5,24 +5,14 @@ import { AlbumContent } from "@/lib/questions";
 import { getSceneArt, pickSceneIds } from "@/components/illustrations";
 import ExportAlbumButton from "@/components/ExportAlbumButton";
 import { getAlbumTheme } from "@/lib/themes";
-import {
-  resolveAvailableScenes,
-  resolveSceneId,
-  resolveScenePublicUrl,
-} from "@/lib/sceneFiles";
+import { resolveAvailableScenes, resolveSceneId } from "@/lib/sceneFiles";
 import { NovelPrefetch } from "@/components/NovelPrefetch";
 
 // 每本拾光册按请求实时读库，不做静态预渲染
 export const instant = false;
 
 /** 情绪曲线：手绘感折线 + 节点爱心，呼应每一章的情绪值 */
-function CurveChart({
-  curve,
-  dark,
-}: {
-  curve: number[];
-  dark: boolean;
-}) {
+function CurveChart({ curve }: { curve: number[] }) {
   const W = 600;
   const H = 150;
   const padL = 34;
@@ -30,71 +20,56 @@ function CurveChart({
   const padT = 26;
   const padB = 34;
   const n = curve.length;
-  const pts = curve.map((v, i) => ({
-    x: n === 1 ? W / 2 : padL + (i / (n - 1)) * (W - padL - padR),
-    y: padT + ((10 - v) / 9) * (H - padT - padB),
-    v,
-  }));
-  const d = pts
-    .map((p, i) => {
-      if (i === 0) return `M${p.x.toFixed(1)},${p.y.toFixed(1)}`;
-      const prev = pts[i - 1];
-      const cx = ((prev.x + p.x) / 2).toFixed(1);
-      return `C${cx},${prev.y.toFixed(1)} ${cx},${p.y.toFixed(1)} ${p.x.toFixed(1)},${p.y.toFixed(1)}`;
-    })
+  const xs = curve.map((_, i) => padL + ((W - padL - padR) * i) / Math.max(n - 1, 1));
+  const ys = curve.map((v) => padT + (1 - (v - 1) / 9) * (H - padT - padB));
+  const line = xs
+    .map((x, i) => `${i === 0 ? "M" : "L"}${x.toFixed(1)} ${ys[i].toFixed(1)}`)
     .join(" ");
+  const area = `${line} L${xs[n - 1].toFixed(1)} ${H - padB} L${xs[0].toFixed(1)} ${H - padB} Z`;
 
   return (
     <svg
       viewBox={`0 0 ${W} ${H}`}
-      className="h-auto w-full"
+      className="block w-full"
       role="img"
       aria-label="这一年情绪起伏曲线"
     >
       <defs>
-        <linearGradient id="curveFill" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0%" stopColor="#fb923c" stopOpacity="0.32" />
-          <stop offset="100%" stopColor="#fb923c" stopOpacity="0" />
+        <linearGradient id="curve-fill" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stopColor="#fb923c" stopOpacity="0.28" />
+          <stop offset="100%" stopColor="#fb923c" stopOpacity="0.02" />
         </linearGradient>
       </defs>
+      <path d={area} fill="url(#curve-fill)" />
       <path
-        d={`${d} L${pts[pts.length - 1].x.toFixed(1)},${H - padB} L${pts[0].x.toFixed(1)},${H - padB} Z`}
-        fill="url(#curveFill)"
-      />
-      <path
-        d={d}
+        d={line}
         fill="none"
         stroke="#f97316"
         strokeWidth="2.5"
         strokeLinecap="round"
+        strokeLinejoin="round"
       />
-      {pts.map((p, i) => (
+      {curve.map((v, i) => (
         <g key={i}>
-          <circle
-            cx={p.x}
-            cy={p.y}
-            r="5"
-            fill={dark ? "#18181b" : "#fff"}
-            stroke="#f97316"
-            strokeWidth="2.5"
-          />
+          <circle cx={xs[i]} cy={ys[i]} r="4.5" fill="#fff" stroke="#f97316" strokeWidth="2.5" />
           <text
-            x={p.x}
-            y={p.y - 10}
+            x={xs[i]}
+            y={ys[i] - 11}
             textAnchor="middle"
-            fontSize="11"
-            fill="#fb923c"
+            fontSize="12"
+            fontWeight="600"
+            fill="#ea580c"
           >
-            ♥
+            {"♥".repeat(Math.max(1, Math.round(v / 2)))}
           </text>
           <text
-            x={p.x}
+            x={xs[i]}
             y={H - 12}
             textAnchor="middle"
-            fontSize="11"
+            fontSize="12"
             fill="#a1a1aa"
           >
-            第{i + 1}章
+            {i + 1}
           </text>
         </g>
       ))}
@@ -112,104 +87,59 @@ export default async function AlbumPage({
   if (!row || !row.content) notFound();
 
   const content = JSON.parse(row.content) as AlbumContent;
+  const paid = !!row.paid;
   const theme = getAlbumTheme(row.style);
 
   // 长卷场景匹配：按主题图池与情绪曲线挑画（未放新图时自动回退现有图池）
   const heroId = resolveSceneId(theme.heroScene, "night-hills");
   const finaleId = resolveSceneId(theme.finaleScene, "fireworks");
-  const heroBackdropUrl = resolveScenePublicUrl(heroId);
   const availablePool = resolveAvailableScenes(theme.scenePool);
   const sceneIds = pickSceneIds(content.curve, heroId, availablePool);
   const heroArt = getSceneArt(heroId);
   const finaleArt = getSceneArt(finaleId);
 
   return (
-    <div className={`relative flex flex-1 flex-col items-center overflow-x-hidden ${theme.pageBgClass}`}>
+    <div className={`flex flex-1 flex-col items-center ${theme.pageBgClass}`}>
       <NovelPrefetch albumId={id} />
-
-      {/* 氛围全屏投影背景：取封面图极淡高斯模糊铺满左右两侧，彻底告别宽屏大白边 */}
-      <div
-        aria-hidden="true"
-        className="pointer-events-none fixed inset-0 -z-20 scale-110 bg-cover bg-center opacity-45 blur-3xl print:hidden"
-        style={{ backgroundImage: `url('${heroBackdropUrl}')` }}
-      />
-      <div
-        aria-hidden="true"
-        className={`pointer-events-none fixed inset-0 -z-10 print:hidden ${theme.backdropOverlayClass}`}
-      />
-
-      <main className="w-full max-w-xl space-y-14 px-5 pb-12 pt-5 print:max-w-2xl print:space-y-8 print:py-4">
-        {/* 开场封面：带影集装帧阴影与质感 */}
-        <header className="relative overflow-hidden rounded-3xl shadow-2xl shadow-black/25 ring-1 ring-white/15 print:shadow-none">
+      <main className="w-full max-w-lg space-y-12 p-5 pb-10 print:max-w-2xl print:space-y-8 print:py-4">
+        {/* 开场封面，白字压图（全部高清公开，不打水印） */}
+        <header className="relative -mx-5 overflow-hidden rounded-b-3xl print:mx-0 print:rounded-3xl">
           {heroArt && <heroArt.Component />}
-          <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-black/15 to-transparent" />
-          <div className="absolute inset-0 flex flex-col items-center justify-end px-6 pb-9 text-center">
-            <p className="text-[10px] tracking-[0.42em] text-white/80">
+          <div className="absolute inset-0 flex flex-col items-center justify-end pb-10 text-center">
+            <p className="text-[10px] tracking-[0.4em] text-white/75">
               周 年 拾 光 册 · {theme.name}
             </p>
-            <h1 className="mt-2.5 text-3xl font-bold leading-snug text-white drop-shadow-[0_2px_8px_rgba(0,0,0,0.65)]">
+            <h1 className="mt-3 text-3xl font-bold leading-snug text-white drop-shadow-[0_2px_8px_rgba(0,0,0,0.55)]">
               {content.title}
             </h1>
             <p className="mt-2 text-sm text-white/85 drop-shadow">
               {content.subtitle}
             </p>
-            <p className="mt-5 animate-bounce text-lg text-white/70 print:hidden">
-              ↓
-            </p>
+            <p className="mt-6 animate-bounce text-lg text-white/70 print:hidden">↓</p>
           </div>
         </header>
 
-        {/* 长卷时间轴章节：相框错落微倾 + 左侧时间轴纵线 + 杂志质感文字卡 */}
-        <section className={`relative space-y-14 border-l-2 border-dashed pl-6 sm:pl-8 ${theme.timelineLineClass}`}>
+        {/* 长卷章节：一景一画一段话 */}
+        <section className="space-y-14">
           {content.scenes.map((s, i) => {
             const art = getSceneArt(sceneIds[i] ?? "city-night");
-            const score = content.curve[i] ?? 6;
-            const hearts = "♥".repeat(Math.max(1, Math.round(score / 2)));
-            const tiltClass =
-              i % 2 === 0
-                ? "-rotate-[0.8deg] hover:rotate-0"
-                : "rotate-[0.8deg] hover:rotate-0";
-
+            const hearts = "♥".repeat(Math.max(1, Math.round(content.curve[i] / 2)));
             return (
-              <article key={i} className="relative space-y-4">
-                {/* 时间轴发光节点 */}
-                <span
-                  aria-hidden="true"
-                  className={`absolute -left-[31px] top-6 h-3 w-3 rounded-full sm:-left-[39px] ${theme.timelineDotClass}`}
-                />
-
-                {/* 主题相框（拍立得 / 胶片 / 暗金画框） */}
-                <div
-                  className={`overflow-hidden transition-transform duration-500 print:rotate-0 print:shadow-none ${theme.frameClass} ${tiltClass}`}
-                >
-                  <div className="overflow-hidden rounded-lg">
-                    {art && <art.Component />}
-                  </div>
-                  {theme.id === "daylight" && (
-                    <div className="flex items-center justify-between px-1 pt-2.5 font-mono text-[11px] text-stone-400">
-                      <span>#{String(i + 1).padStart(2, "0")} · {s.month}</span>
-                      <span>{s.title}</span>
-                    </div>
-                  )}
+              <article key={i} className="space-y-4">
+                <div className="relative overflow-hidden rounded-3xl shadow-md shadow-orange-900/5 ring-1 ring-orange-100/70 dark:ring-zinc-800">
+                  {art && <art.Component />}
                 </div>
-
-                {/* 杂志感磨砂文字卡 */}
-                <div className={`space-y-2 ${theme.captionCardClass}`}>
-                  <div className="flex items-center justify-between">
-                    <span className={`font-mono text-xs font-medium tracking-wider ${theme.accentTextClass}`}>
+                <div className="space-y-1.5 px-1">
+                  <div className="flex items-baseline justify-between">
+                    <span className={`font-mono text-xs tracking-wider ${theme.accentTextClass}`}>
                       第 {i + 1} 章 · {s.month}
                     </span>
-                    <span className="rounded-full bg-rose-500/10 px-2.5 py-0.5 text-[11px] text-rose-400">
-                      {hearts} {score}/10
-                    </span>
+                    <span className="text-xs text-rose-400">{hearts}</span>
                   </div>
                   <h2 className="text-lg font-semibold tracking-tight">
                     {s.title}
                   </h2>
-                  <p className={`text-[15px] leading-7 ${theme.isDarkCanvas ? "text-zinc-300 print:text-zinc-700" : "text-zinc-600"}`}>
-                    <span className={`mr-1 font-serif text-lg leading-none ${theme.accentTextClass}`}>
-                      “
-                    </span>
+                  <p className="leading-8 text-zinc-600 dark:text-zinc-300">
                     {s.text}
                   </p>
                 </div>
@@ -220,18 +150,18 @@ export default async function AlbumPage({
 
         {/* 情绪曲线总览 */}
         <section className="space-y-3">
-          <h2 className="text-center text-xs font-medium tracking-[0.35em] opacity-60">
+          <h2 className="text-center text-sm font-medium tracking-widest text-zinc-400">
             这 一 年 的 情 绪 起 伏
           </h2>
-          <div className={theme.captionCardClass}>
-            <CurveChart curve={content.curve} dark={theme.isDarkCanvas} />
+          <div className="rounded-3xl bg-white/80 p-5 shadow-sm ring-1 ring-orange-100/60 dark:bg-zinc-900/80 dark:ring-zinc-800">
+            <CurveChart curve={content.curve} />
           </div>
         </section>
 
-        {/* 压轴：烟火/天灯打底的年度人格卡 */}
-        <section className="relative overflow-hidden rounded-3xl shadow-2xl shadow-black/30 ring-1 ring-white/15">
+        {/* 压轴：烟火打底的年度人格卡 */}
+        <section className="relative overflow-hidden rounded-3xl shadow-lg shadow-orange-900/10">
           {finaleArt && <finaleArt.Component />}
-          <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-black/35 to-black/15" />
+          <div className="absolute inset-0 bg-gradient-to-t from-black/65 via-black/35 to-black/15" />
           <div className="absolute inset-0 flex flex-col items-center justify-center p-6 text-center">
             <p className="text-5xl drop-shadow">{content.tag.emoji}</p>
             <p className="mt-4 text-2xl font-bold text-white drop-shadow">
@@ -245,15 +175,15 @@ export default async function AlbumPage({
 
         {/* 结尾主动作：生成番外小说（新开页） + 导出纪念册 */}
         <footer className="space-y-5 pb-8 text-center print:hidden">
-          <div className={`space-y-4 rounded-3xl border p-6 shadow-sm ${theme.captionCardClass} ${theme.cardBorderClass}`}>
-            <p className={`text-xs tracking-[0.25em] ${theme.accentTextClass}`}>
+          <div className={`space-y-4 rounded-3xl border bg-white/80 p-6 shadow-sm dark:bg-zinc-900/75 ${theme.cardBorderClass}`}>
+            <p className="text-xs tracking-[0.25em] text-orange-500">
               下 一 站 · 番 外 小 说
             </p>
             <p className="text-base font-semibold">
               想把这一年写成以你为主角的小说吗？
             </p>
-            <p className="text-xs leading-6 opacity-70">
-              AI 已在后台把你的故事铺开在夜空下，点击即可开启阅读
+            <p className="text-xs leading-6 text-zinc-500">
+              AI 将把你的经历重构成连载短篇，在夜空下铺满你的故事
             </p>
             <Link
               href={`/album/${id}/novel`}
@@ -268,7 +198,7 @@ export default async function AlbumPage({
           <ExportAlbumButton />
           <Link
             href="/"
-            className="inline-block text-xs opacity-60 transition hover:opacity-100"
+            className="inline-block text-xs text-zinc-400 hover:text-zinc-600"
           >
             ← 回到首页
           </Link>

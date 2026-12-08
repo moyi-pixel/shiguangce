@@ -32,9 +32,3 @@ export function resolveSceneId(preferred: string, fallback: string): string {
   );
   return ok ? preferred : fallback;
 }
-
-export function resolveScenePublicUrl(id: string): string {
-  const dir = path.join(process.cwd(), "public", "scenes");
-  const ext = SCENE_EXTS.find((e) => existsSync(path.join(dir, `${id}${e}`)));
-  return `/scenes/${id}${ext ?? ".jpg"}`;
-}
