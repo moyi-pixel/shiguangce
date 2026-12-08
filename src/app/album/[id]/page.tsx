@@ -122,14 +122,27 @@ export default async function AlbumPage({
   const finaleArt = getSceneArt(finaleId);
 
   return (
-    <div className={`relative flex flex-1 flex-col items-center ${theme.pageBgClass}`}>
+    <div
+      className={`relative flex flex-1 flex-col items-center ${
+        theme.isDarkCanvas ? "text-zinc-100" : "text-zinc-800"
+      } print:bg-white print:text-zinc-900`}
+    >
       <ScrollProgressBar barClass={theme.progressBarClass} />
       <NovelPrefetch albumId={id} />
 
-      {/* 极克制的顶部环境微光 */}
+      {/* 实景自然湖泊背景 + 适度虚化（保留湖水林影轮廓，衬托前景画册） */}
       <div
         aria-hidden="true"
-        className={`pointer-events-none fixed inset-0 -z-10 print:hidden ${theme.ambientGlowClass}`}
+        className="pointer-events-none fixed inset-0 -z-20 scale-105 bg-cover bg-center blur-md print:hidden"
+        style={{ backgroundImage: "url('/scenes/bg-lake.jpg')" }}
+      />
+      <div
+        aria-hidden="true"
+        className={`pointer-events-none fixed inset-0 -z-10 print:hidden ${
+          theme.isDarkCanvas
+            ? "bg-slate-950/65"
+            : "bg-stone-100/72"
+        }`}
       />
 
       <main className="w-full max-w-4xl space-y-20 px-5 pb-16 pt-6 sm:px-8 print:max-w-2xl print:space-y-10 print:py-4">
@@ -167,9 +180,9 @@ export default async function AlbumPage({
                   </div>
 
                   <div
-                    className={`space-y-3 px-1 md:col-span-5 ${
+                    className={`space-y-3 rounded-2xl p-6 md:col-span-5 ${
                       imageFirst ? "md:order-2" : "md:order-1"
-                    }`}
+                    } ${theme.surfaceClass}`}
                   >
                     <p
                       className={`font-mono text-xs tracking-[0.2em] ${theme.accentTextClass}`}
