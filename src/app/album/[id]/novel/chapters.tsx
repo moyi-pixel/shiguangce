@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import { UnlockButton } from "@/components/UnlockButton";
 
 interface ApiChapter {
   title: string;
@@ -13,7 +14,7 @@ interface ApiNovel {
   chapters: ApiChapter[];
 }
 
-/** 章节区：夜空背景上的沉浸式铺满排版，第 1 章免费试读，后续章节付费解锁 */
+/** 章节区：夜空背景铺满排版；前两章免费试读，付费入口只在读者滑到第二章末尾后才出现 */
 export function NovelChapters({
   albumId,
   paid,
@@ -46,11 +47,11 @@ export function NovelChapters({
 
   if (loading) {
     return (
-      <div className="space-y-4 py-12 text-center">
+      <div className="space-y-4 py-16 text-center">
         <p className="text-3xl">✍️</p>
-        <p className="text-sm font-medium text-white">AI 小说作者正在码字…</p>
+        <p className="text-sm font-medium text-white">正在铺开你的夜空故事…</p>
         <p className="text-xs leading-6 text-zinc-300/80">
-          正在把你一年的片段编织成以你为主角的故事，约需十几秒
+          AI 正在把你的经历写成长篇番外，请稍候片刻
         </p>
       </div>
     );
@@ -70,6 +71,9 @@ export function NovelChapters({
     );
   }
 
+  const unlockedChapters = novel.chapters.filter((c) => !!c.text);
+  const lockedChapters = novel.chapters.filter((c) => !c.text);
+
   return (
     <section className="space-y-12">
       {/* 书名导语 */}
@@ -81,60 +85,78 @@ export function NovelChapters({
           {novel.hook}
         </p>
         <p className="text-xs text-amber-200/75">
-          共 {novel.chapters.length} 章 · {paid ? "已解锁全本" : "第 1 章免费试读"}
+          共 {novel.chapters.length} 章 ·{" "}
+          {paid ? "已解锁全本" : `免费试读前 ${unlockedChapters.length} 章`}
         </p>
       </div>
 
-      {/* 正文直接铺满夜空画布 */}
-      <div className="space-y-12">
-        {novel.chapters
-          .filter((c) => !!c.text)
-          .map((c, i) => (
-            <article key={i} className="space-y-4">
-              <div className="space-y-1">
-                <p className="font-mono text-[11px] tracking-widest text-amber-300/80">
-                  CHAPTER {String(i + 1).padStart(2, "0")}
+      {/* 已开放章节全文直接铺满夜空画布 */}
+      <div className="space-y-14">
+        {unlockedChapters.map((c, i) => (
+          <article key={i} className="space-y-4">
+            <div className="space-y-1">
+              <p className="font-mono text-[11px] tracking-widest text-amber-300/80">
+                CHAPTER {String(i + 1).padStart(2, "0")}
+              </p>
+              <h3 className="text-xl font-bold tracking-tight text-white">
+                {c.title}
+              </h3>
+            </div>
+            <div className="space-y-5 text-[16px] leading-8 text-zinc-100/90 drop-shadow-[0_1px_2px_rgba(0,0,0,0.6)]">
+              {(c.text ?? "").split(/\n{2,}/).map((para, idx) => (
+                <p key={idx} className="indent-8">
+                  {para.trim()}
                 </p>
-                <h3 className="text-xl font-bold tracking-tight text-white">
-                  {c.title}
-                </h3>
-              </div>
-              <div className="space-y-5 text-[16px] leading-8 text-zinc-100/90 drop-shadow-[0_1px_2px_rgba(0,0,0,0.6)]">
-                {(c.text ?? "").split(/\n{2,}/).map((para, idx) => (
-                  <p key={idx} className="indent-8">
-                    {para.trim()}
-                  </p>
-                ))}
-              </div>
-            </article>
-          ))}
+              ))}
+            </div>
+          </article>
+        ))}
 
-        {novel.chapters.some((c) => !c.text) && (
-          <div className="space-y-3 border-t border-white/15 pt-8">
-            <p className="text-xs tracking-[0.25em] text-amber-200/75">
-              后 续 待 解 锁 章 节
-            </p>
-            <div className="divide-y divide-white/10 rounded-2xl border border-white/15 bg-black/30 backdrop-blur-sm">
-              {novel.chapters.map((c, i) =>
-                c.text ? null : (
-                  <div
-                    key={i}
-                    className="flex items-center justify-between px-5 py-3.5 text-sm"
-                  >
-                    <div className="flex items-baseline gap-3">
-                      <span className="font-mono text-xs text-amber-300/75">
-                        CH {String(i + 1).padStart(2, "0")}
-                      </span>
-                      <span className="font-medium text-zinc-100">
-                        {c.title}
-                      </span>
+        {/* 读者读完前两章往下滑到这里，才出现后续章节目录与解锁入口 */}
+        {lockedChapters.length > 0 && (
+          <div className="space-y-6 border-t border-white/15 pt-10">
+            <div className="space-y-3">
+              <p className="text-xs tracking-[0.25em] text-amber-200/75">
+                后 续 剧 情 章 节
+              </p>
+              <div className="divide-y divide-white/10 rounded-2xl border border-white/15 bg-black/30 backdrop-blur-sm">
+                {novel.chapters.map((c, i) =>
+                  c.text ? null : (
+                    <div
+                      key={i}
+                      className="flex items-center justify-between px-5 py-3.5 text-sm"
+                    >
+                      <div className="flex items-baseline gap-3">
+                        <span className="font-mono text-xs text-amber-300/75">
+                          CH {String(i + 1).padStart(2, "0")}
+                        </span>
+                        <span className="font-medium text-zinc-100">
+                          {c.title}
+                        </span>
+                      </div>
+                      <span className="text-xs text-zinc-400">🔒 待解锁</span>
                     </div>
-                    <span className="text-xs text-zinc-400">🔒 待解锁</span>
-                  </div>
-                )
-              )}
+                  )
+                )}
+              </div>
+            </div>
+
+            <div className="space-y-4 rounded-3xl border border-white/15 bg-black/45 p-7 text-center backdrop-blur-md">
+              <p className="text-base font-semibold text-white">
+                想知道接下来的故事吗？
+              </p>
+              <p className="text-xs leading-6 text-zinc-300">
+                一次性 ¥1.9 解锁后续全部章节，继续在夜空下读完你的一年
+              </p>
+              <UnlockButton albumId={albumId} label="解锁全部后续章节 ¥1.9" />
             </div>
           </div>
+        )}
+
+        {paid && lockedChapters.length === 0 && (
+          <p className="pt-4 text-center text-xs text-emerald-300/90">
+            ✨ 已解锁全部番外小说章节
+          </p>
         )}
       </div>
     </section>

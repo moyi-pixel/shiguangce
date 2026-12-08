@@ -6,6 +6,7 @@ import { getSceneArt, pickSceneIds } from "@/components/illustrations";
 import ExportAlbumButton from "@/components/ExportAlbumButton";
 import { getAlbumTheme } from "@/lib/themes";
 import { resolveAvailableScenes, resolveSceneId } from "@/lib/sceneFiles";
+import { NovelPrefetch } from "@/components/NovelPrefetch";
 
 // 每本拾光册按请求实时读库，不做静态预渲染
 export const instant = false;
@@ -99,6 +100,7 @@ export default async function AlbumPage({
 
   return (
     <div className={`flex flex-1 flex-col items-center ${theme.pageBgClass}`}>
+      <NovelPrefetch albumId={id} />
       <main className="w-full max-w-lg space-y-12 p-5 pb-10 print:max-w-2xl print:space-y-8 print:py-4">
         {/* 开场封面，白字压图（全部高清公开，不打水印） */}
         <header className="relative -mx-5 overflow-hidden rounded-b-3xl print:mx-0 print:rounded-3xl">

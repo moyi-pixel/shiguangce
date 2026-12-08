@@ -12,7 +12,13 @@ type OrderResponse = {
 const MAX_POLL_TICKS = 90; // 2s × 90 ≈ 3 分钟
 
 /** 解锁按钮：创建订单 → 拉起收银台 → 轮询订单状态（支持手动确认与取消重试） */
-export function UnlockButton({ albumId }: { albumId: string }) {
+export function UnlockButton({
+  albumId,
+  label = "解锁后续全部章节 ¥1.9",
+}: {
+  albumId: string;
+  label?: string;
+}) {
   const router = useRouter();
   const [phase, setPhase] = useState<"idle" | "creating" | "waiting">("idle");
   const [outTradeNo, setOutTradeNo] = useState<string | null>(null);
@@ -126,7 +132,7 @@ export function UnlockButton({ albumId }: { albumId: string }) {
           ? "等待支付完成…支付后自动解锁"
           : phase === "creating"
             ? "正在创建订单…"
-            : "解锁高清无水印版 ¥1.9"}
+            : label}
       </button>
 
       {phase === "waiting" && (

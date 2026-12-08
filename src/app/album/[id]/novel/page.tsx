@@ -1,7 +1,6 @@
 import { notFound } from "next/navigation";
 import Link from "next/link";
 import { getAlbum } from "@/lib/db";
-import { UnlockButton } from "@/components/UnlockButton";
 import { NovelChapters } from "./chapters";
 
 // 每本小说按请求实时读库
@@ -46,23 +45,7 @@ export default async function NovelPage({
 
         <NovelChapters albumId={id} paid={paid} />
 
-        {/* 底部付费解锁与返回 */}
-        <footer className="space-y-6 pb-8 text-center">
-          {!paid ? (
-            <div className="space-y-4 rounded-3xl border border-white/15 bg-black/45 p-7 backdrop-blur-md">
-              <p className="text-base font-semibold text-white">
-                想读完这本属于你的小说？
-              </p>
-              <p className="text-xs leading-6 text-zinc-300">
-                第 1 章免费试读 · 一次性 ¥1.9 解锁全本连载章节
-              </p>
-              <UnlockButton albumId={id} />
-            </div>
-          ) : (
-            <p className="text-xs text-emerald-300/90">
-              ✨ 已解锁完整番外小说全本
-            </p>
-          )}
+        <footer className="pb-8 text-center">
           <Link
             href={`/album/${id}`}
             className="inline-block text-xs text-zinc-300/70 transition hover:text-white"

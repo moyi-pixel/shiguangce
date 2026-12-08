@@ -19,6 +19,7 @@ export async function glmChat(
       model: process.env.GLM_MODEL || "glm-4-flash",
       messages,
       temperature: 0.8,
+      max_tokens: 4096,
     }),
   });
   if (!res.ok) {

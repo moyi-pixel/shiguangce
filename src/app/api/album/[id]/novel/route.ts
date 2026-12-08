@@ -3,8 +3,10 @@ import { getAlbum, saveAlbumNovel } from "@/lib/db";
 import { AlbumContent } from "@/lib/questions";
 import { generateNovel, NovelContent } from "@/lib/novel";
 
-/** 免费预览章节数：第 1 章全文，其余服务端裁剪不下发正文 */
-const FREE_CHAPTERS = 1;
+export const maxDuration = 60;
+
+/** 黄金前两章免费试读，第 3 章起付费解锁 */
+const FREE_CHAPTERS = 2;
 
 export async function GET(
   _req: NextRequest,
@@ -18,11 +20,11 @@ export async function GET(
 
   const paid = !!row.paid;
 
-  // 惰性生成：首次访问触发 AI 写作并缓存进库，之后直接读缓存
+  // 惰性生成：首次访问（或前页预加载）触发 AI 写作并缓存进库，之后秒开
   let novel: NovelContent;
   let source: "glm" | "mock" | "cache";
   const cachedNovel = row.novel ? (JSON.parse(row.novel) as NovelContent) : null;
-  if (cachedNovel && cachedNovel.v === 2) {
+  if (cachedNovel && cachedNovel.v === 3) {
     novel = cachedNovel;
     source = "cache";
   } else {
@@ -37,7 +39,7 @@ export async function GET(
     }
   }
 
-  // 未支付：第 1 章之后正文服务端裁剪，防前端绕过
+  // 未支付：开放前两章，第 3 章起正文服务端裁剪
   const chapters = novel.chapters.map((c, i) =>
     paid || i < FREE_CHAPTERS ? c : { title: c.title, text: null }
   );
