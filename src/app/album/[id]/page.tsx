@@ -136,120 +136,144 @@ export default async function AlbumPage({
         brighten={theme.id === "daylight"}
       />
 
-      <main className="w-full max-w-4xl space-y-20 px-5 pb-16 pt-6 sm:px-8 print:max-w-2xl print:space-y-10 print:py-4">
-        {/* 开场宽幅画册封面 */}
-        <header className={`relative ${theme.frameClass}`}>
-          {heroArt && <heroArt.Component />}
-          <div className="absolute inset-0 bg-gradient-to-t from-black/75 via-black/20 to-transparent" />
-          <div className="absolute inset-0 flex flex-col items-center justify-end px-6 pb-8 text-center sm:pb-12">
-            <p className="text-[11px] tracking-[0.45em] text-white/75">
-              周 年 拾 光 册 · {theme.name}
-            </p>
-            <h1 className="mt-3 font-serif text-3xl font-bold leading-snug text-white drop-shadow-[0_2px_12px_rgba(0,0,0,0.6)] sm:text-4xl">
-              {content.title}
-            </h1>
-            <p className="mt-2.5 text-sm text-white/85 drop-shadow sm:text-base">
-              {content.subtitle}
-            </p>
+      <main
+        className={`w-full max-w-5xl space-y-14 rounded-[28px] border px-5 py-8 shadow-[0_24px_80px_rgba(8,38,46,0.28)] backdrop-blur-md sm:space-y-20 sm:px-10 sm:py-12 print:max-w-3xl print:space-y-10 print:rounded-none print:border-0 print:p-4 print:shadow-none ${
+          theme.isDarkCanvas
+            ? "border-white/15 bg-[#141A29]/90"
+            : "border-white/80 bg-[#F4EFE4]/92"
+        }`}
+      >
+        {/* 开场大明信片封面 */}
+        <header
+          className={`relative rounded-xl p-2.5 shadow-[0_12px_32px_rgba(24,20,14,0.14)] sm:p-3.5 ${
+            theme.isDarkCanvas
+              ? "border border-white/10 bg-[#1D2436]"
+              : "border border-[#E7DFCF] bg-[#FDFBF7]"
+          }`}
+        >
+          <div className={`relative overflow-hidden rounded-lg ${theme.frameClass}`}>
+            {heroArt && <heroArt.Component />}
+            <div className="absolute inset-0 bg-gradient-to-t from-black/75 via-black/20 to-transparent" />
+            <div className="absolute inset-0 flex flex-col items-center justify-end px-6 pb-8 text-center sm:pb-12">
+              <p className="text-[11px] tracking-[0.45em] text-white/75">
+                周 年 拾 光 册 · {theme.name}
+              </p>
+              <h1 className="mt-3 font-serif text-3xl font-bold leading-snug text-white drop-shadow-[0_2px_12px_rgba(0,0,0,0.6)] sm:text-4xl">
+                {content.title}
+              </h1>
+              <p className="mt-2.5 text-sm text-white/85 drop-shadow sm:text-base">
+                {content.subtitle}
+              </p>
+            </div>
           </div>
         </header>
 
-        {/* 杂志感错落画册章节：4 种版式轮换，打破机械对称 */}
-        <section className="space-y-20 sm:space-y-28">
+        {/* 手账纸面上的错落明信片拼贴排版 */}
+        <section className="grid grid-cols-1 items-start gap-8 md:grid-cols-12 md:gap-x-8 md:gap-y-12">
           {content.scenes.map((s, i) => {
             const art = getSceneArt(sceneIds[i] ?? "city-night");
-            const variant = i % 4;
-            const glassClass = `${theme.surfaceClass} ${
-              theme.id === "daylight" ? "liquid-glass" : ""
-            }`;
+            const slots = [
+              {
+                col: "md:col-span-6",
+                offset: "md:mt-0",
+                tilt: "md:-rotate-[2deg]",
+                tapePos: "-top-2.5 left-1/2 -translate-x-1/2 -rotate-2",
+                tapeBg: "bg-amber-200/80",
+              },
+              {
+                col: "md:col-span-6",
+                offset: "md:mt-10",
+                tilt: "md:rotate-[1.8deg]",
+                tapePos: "-top-2.5 right-8 rotate-6",
+                tapeBg: "bg-emerald-200/80",
+              },
+              {
+                col: "md:col-span-7",
+                offset: "md:-mt-2",
+                tilt: "md:rotate-[1.4deg]",
+                tapePos: "-top-2.5 left-10 -rotate-6",
+                tapeBg: "bg-sky-200/80",
+              },
+              {
+                col: "md:col-span-5",
+                offset: "md:mt-8",
+                tilt: "md:-rotate-[2.4deg]",
+                tapePos: "-top-2.5 left-1/2 -translate-x-1/2 rotate-2",
+                tapeBg: "bg-rose-200/80",
+              },
+              {
+                col: "md:col-span-5",
+                offset: "md:mt-2",
+                tilt: "md:-rotate-[1.6deg]",
+                tapePos: "-top-2.5 right-10 rotate-3",
+                tapeBg: "bg-teal-200/80",
+              },
+              {
+                col: "md:col-span-7",
+                offset: "md:mt-10",
+                tilt: "md:rotate-[2.1deg]",
+                tapePos: "-top-2.5 left-1/2 -translate-x-1/2 -rotate-1",
+                tapeBg: "bg-orange-200/80",
+              },
+            ];
+            const slot = slots[i % slots.length];
 
-            const cardBody = (
-              <>
-                <p
-                  className={`font-mono text-xs tracking-[0.2em] ${theme.accentTextClass}`}
-                >
-                  {String(i + 1).padStart(2, "0")} / {s.month}
-                </p>
-                <h2 className="font-serif text-2xl font-semibold tracking-tight">
-                  {s.title}
-                </h2>
-                <p className={`text-[15px] leading-8 ${theme.mutedTextClass}`}>
-                  {s.text}
-                </p>
-              </>
-            );
-
-            if (variant === 0) {
-              // 版式 A：大图偏左微微倾角 + 玻璃文字卡向右下微叠
-              return (
-                <RevealSection key={i}>
-                  <article className="relative">
-                    <div
-                      className={`w-full transition-transform duration-500 hover:rotate-0 md:w-[68%] md:-rotate-[0.6deg] ${theme.frameClass}`}
-                    >
-                      {art && <art.Component />}
-                    </div>
-                    <div
-                      className={`relative z-10 mx-3 -mt-6 space-y-3 rounded-2xl p-6 md:mx-0 md:-mt-20 md:ml-auto md:w-[44%] ${glassClass}`}
-                    >
-                      {cardBody}
-                    </div>
-                  </article>
-                </RevealSection>
-              );
-            }
-
-            if (variant === 1) {
-              // 版式 B：偏右画幅 + 左侧偏上交错微叠文字卡
-              return (
-                <RevealSection key={i}>
-                  <article className="grid items-start md:grid-cols-12">
-                    <div
-                      className={`w-full transition-transform duration-500 hover:rotate-0 md:col-span-7 md:col-start-6 md:row-start-1 md:rotate-[0.65deg] ${theme.frameClass}`}
-                    >
-                      {art && <art.Component />}
-                    </div>
-                    <div
-                      className={`relative z-10 mx-3 -mt-6 space-y-3 rounded-2xl p-6 md:col-span-6 md:col-start-1 md:row-start-1 md:mx-0 md:-mr-8 md:mt-8 ${glassClass}`}
-                    >
-                      {cardBody}
-                    </div>
-                  </article>
-                </RevealSection>
-              );
-            }
-
-            if (variant === 2) {
-              // 版式 C：宽幅居中画报 + 下方居中留白题记
-              return (
-                <RevealSection key={i}>
-                  <article className="mx-auto max-w-3xl">
-                    <div className={`w-full ${theme.frameClass}`}>
-                      {art && <art.Component />}
-                    </div>
-                    <div
-                      className={`relative z-10 mx-4 -mt-8 space-y-3 rounded-2xl p-6 text-center md:mx-auto md:-mt-12 md:max-w-lg md:px-8 ${glassClass}`}
-                    >
-                      {cardBody}
-                    </div>
-                  </article>
-                </RevealSection>
-              );
-            }
-
-            // 版式 D：画幅微右移 + 左下角错位叠卡
             return (
-              <RevealSection key={i}>
-                <article className="relative">
-                  <div
-                    className={`w-full transition-transform duration-500 hover:rotate-0 md:ml-[18%] md:w-[66%] md:-rotate-[0.45deg] ${theme.frameClass}`}
-                  >
+              <RevealSection
+                key={i}
+                className={`${slot.col} ${slot.offset}`}
+              >
+                <article
+                  className={`group relative rounded-[6px] p-3 pb-5 transition-all duration-300 hover:z-20 hover:-translate-y-1.5 hover:rotate-0 print:rotate-0 print:shadow-none ${slot.tilt} ${
+                    theme.isDarkCanvas
+                      ? "border border-white/15 bg-[#1D2436] shadow-[0_14px_34px_rgba(0,0,0,0.45)]"
+                      : "border border-[#E6DEC8] bg-[#FDFBF7] shadow-[0_12px_30px_rgba(32,26,18,0.13),0_2px_6px_rgba(32,26,18,0.06)]"
+                  }`}
+                >
+                  {/* 纸胶带装饰 */}
+                  <span
+                    aria-hidden="true"
+                    className={`pointer-events-none absolute z-10 h-5 w-16 rounded-[2px] shadow-sm backdrop-blur-[1px] print:hidden ${slot.tapePos} ${slot.tapeBg}`}
+                  />
+
+                  {/* 明信片画面 */}
+                  <div className="overflow-hidden rounded-[3px]">
                     {art && <art.Component />}
                   </div>
-                  <div
-                    className={`relative z-10 mx-3 -mt-6 space-y-3 rounded-2xl p-6 md:mx-0 md:-mt-16 md:w-[44%] ${glassClass}`}
-                  >
-                    {cardBody}
+
+                  {/* 明信片底部手写文字区 + 邮戳编号 */}
+                  <div className="mt-4 space-y-2 px-1.5">
+                    <div className="flex items-center justify-between gap-2">
+                      <span
+                        className={`font-mono text-[11px] tracking-[0.22em] ${theme.accentTextClass}`}
+                      >
+                        {String(i + 1).padStart(2, "0")} · {s.month}
+                      </span>
+                      <span
+                        aria-hidden="true"
+                        className={`rounded-full border px-2 py-0.5 font-mono text-[10px] tracking-widest opacity-60 ${
+                          theme.isDarkCanvas
+                            ? "border-white/25 text-white/70"
+                            : "border-stone-400/50 text-stone-500"
+                        }`}
+                      >
+                        POSTCARD
+                      </span>
+                    </div>
+                    <h2
+                      className={`font-serif text-xl font-semibold tracking-tight ${
+                        theme.isDarkCanvas ? "text-white" : "text-stone-900"
+                      }`}
+                    >
+                      {s.title}
+                    </h2>
+                    <p
+                      className={`text-[14px] leading-7 ${
+                        theme.isDarkCanvas ? "text-slate-300" : "text-stone-600"
+                      }`}
+                    >
+                      {s.text}
+                    </p>
                   </div>
                 </article>
               </RevealSection>
