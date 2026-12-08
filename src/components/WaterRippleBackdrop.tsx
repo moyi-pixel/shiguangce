@@ -2,6 +2,72 @@
 
 import { useEffect, useRef } from "react";
 
+export type WavePresetId = 1 | 2 | 3 | 4 | 5;
+
+export interface WavePreset {
+  id: WavePresetId;
+  label: string;
+  desc: string;
+  dispX: number;
+  dispY: number;
+  shade: number;
+  crest: number;
+  speed: number;
+}
+
+export const WAVE_PRESETS: Record<WavePresetId, WavePreset> = {
+  1: {
+    id: 1,
+    label: "步长 1 · 轻柔微波",
+    desc: "极轻摆幅 + 微弱波面明暗，接近静谧",
+    dispX: 0.0022,
+    dispY: 0.00045,
+    shade: 0.055,
+    crest: 0.07,
+    speed: 0.72,
+  },
+  2: {
+    id: 2,
+    label: "步长 2 · 和煦湖波",
+    desc: "清晰但克制的水平波浪与柔和波峰光",
+    dispX: 0.0034,
+    dispY: 0.00075,
+    shade: 0.095,
+    crest: 0.13,
+    speed: 0.88,
+  },
+  3: {
+    id: 3,
+    label: "步长 3 · 晴风碎浪（当前默认）",
+    desc: "均衡的波面明暗起伏、波峰碎光与流动感",
+    dispX: 0.0046,
+    dispY: 0.00105,
+    shade: 0.14,
+    crest: 0.19,
+    speed: 1.0,
+  },
+  4: {
+    id: 4,
+    label: "步长 4 · 海风涌浪",
+    desc: "明显的涌浪节奏与鲜明波峰水光",
+    dispX: 0.0058,
+    dispY: 0.00135,
+    shade: 0.185,
+    crest: 0.25,
+    speed: 1.15,
+  },
+  5: {
+    id: 5,
+    label: "步长 5 · 活力澎湃",
+    desc: "强波浪对比度、明快波速与高光",
+    dispX: 0.0072,
+    dispY: 0.0017,
+    shade: 0.23,
+    crest: 0.32,
+    speed: 1.32,
+  },
+};
+
 const VERTEX_SHADER = `
 attribute vec2 a_position;
 varying vec2 v_uv;
@@ -22,6 +88,11 @@ uniform vec2 u_resolution;
 uniform vec2 u_texSize;
 uniform float u_time;
 uniform float u_brighten;
+uniform float u_dispX;
+uniform float u_dispY;
+uniform float u_shade;
+uniform float u_crest;
+uniform float u_speed;
 
 vec2 getCoverUv(vec2 uv, vec2 viewRes, vec2 texRes) {
   float viewAspect = viewRes.x / max(viewRes.y, 1.0);
@@ -36,15 +107,14 @@ vec2 getCoverUv(vec2 uv, vec2 viewRes, vec2 texRes) {
 }
 
 float waveField(vec2 uv, float coverY, float aspect, float t) {
-  // 真实透视映射（岸线在 coverY ≈ 0.21，远密近疏）
   float distFromShore = max(coverY - 0.14, 0.06);
   float perspY = clamp(1.0 / distFromShore, 1.1, 8.0);
 
-  // 严格匹配原图水平波纹，但保持密集、明快、有生命力的微风节奏
+  float st = t * u_speed;
   float x = uv.x * aspect;
-  float w1 = sin(perspY * 18.0 - t * 2.8 + sin(x * 2.2 - t * 0.6) * 0.35) * 0.52;
-  float w2 = sin(perspY * 32.0 - t * 3.6) * 0.32;
-  float w3 = sin(perspY * 50.0 - t * 4.4) * 0.16;
+  float w1 = sin(perspY * 14.0 - st * 2.5 + sin(x * 2.2 - st * 0.55) * 0.32) * 0.56;
+  float w2 = sin(perspY * 26.0 - st * 3.3) * 0.30;
+  float w3 = sin(perspY * 42.0 - st * 4.0) * 0.14;
   return w1 + w2 + w3;
 }
 
@@ -52,7 +122,6 @@ void main() {
   vec2 coverUv = getCoverUv(v_uv, u_resolution, u_texSize);
   float aspect = u_resolution.x / max(u_resolution.y, 1.0);
 
-  // 精确对齐原图 21% 处的湖岸线，岸上树木完全静止，水面柔和过渡
   float waterMask = smoothstep(0.21, 0.28, coverUv.y);
 
   float eps = 0.0022;
@@ -61,27 +130,28 @@ void main() {
   float hy = waveField(v_uv + vec2(0.0, eps), coverUv.y, aspect, u_time);
   vec2 waveGrad = vec2(hx - h0, hy - h0) / eps;
 
-  // 鲜活可见的倒影摆动 + 清晰纵向波浪推进
   float depthScale = smoothstep(0.20, 0.85, coverUv.y);
   vec2 disp = vec2(
-    waveGrad.x * 0.0018 + h0 * 0.0055,
-    waveGrad.y * 0.00095
-  ) * waterMask * (0.6 + 0.4 * depthScale);
+    waveGrad.x * (u_dispX * 0.35) + h0 * u_dispX,
+    waveGrad.y * u_dispY * 0.025
+  ) * waterMask * (0.55 + 0.45 * depthScale);
 
   vec2 sampleUv = clamp(coverUv + disp, vec2(0.002), vec2(0.998));
   vec3 color = texture2D(u_texture, sampleUv).rgb;
 
   if (u_brighten > 0.5) {
-    color = color * 1.16 + vec3(0.02, 0.04, 0.04);
+    color = color * 1.15 + vec3(0.015, 0.035, 0.035);
     float luma = dot(color, vec3(0.299, 0.587, 0.114));
-    color = mix(vec3(luma), color, 1.25);
+    color = mix(vec3(luma), color, 1.24);
   }
 
-  // 波峰清透灵动的阳光碎光（高指数只点亮波峰，不糊成一片白）
-  vec3 normal = normalize(vec3(-waveGrad.x * 0.025, -waveGrad.y * 0.018, 1.0));
-  vec3 lightDir = normalize(vec3(0.08, -0.42, 0.90));
-  float spec = pow(max(dot(normal, lightDir), 0.0), 26.0);
-  color += vec3(0.86, 0.99, 1.0) * spec * (u_brighten > 0.5 ? 0.30 : 0.18) * waterMask;
+  // 真实波浪的迎光面/背光面明暗起伏（决定是“波浪”而非单纯“扭曲”）
+  float slope = clamp(waveGrad.y / 38.0, -1.0, 1.0);
+  color *= 1.0 + slope * u_shade * waterMask;
+
+  // 清晰柔和的波峰高光
+  float crest = smoothstep(0.42, 0.94, slope);
+  color += vec3(0.78, 0.98, 1.0) * crest * u_crest * waterMask;
 
   gl_FragColor = vec4(clamp(color, 0.0, 1.0), 1.0);
 }
@@ -103,19 +173,32 @@ function compileShader(
   return shader;
 }
 
-/** 湖面 WebGL 实时海风波浪背景层：纯净单一风向涌浪，无点波干扰 */
+/** 湖面 WebGL 实时海风波浪背景层：支持 1~5 步长档位夹逼对比 */
 export function WaterRippleBackdrop({
   imageUrl,
   tintClass,
   enableRipple = true,
   brighten = false,
+  preset = 3,
 }: {
   imageUrl: string;
   tintClass: string;
   enableRipple?: boolean;
   brighten?: boolean;
+  preset?: WavePresetId;
 }) {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
+  const presetRef = useRef<WavePreset>(WAVE_PRESETS[preset]);
+
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const waveParam = Number(params.get("wave"));
+    const resolvedId: WavePresetId =
+      waveParam >= 1 && waveParam <= 5
+        ? (waveParam as WavePresetId)
+        : preset;
+    presetRef.current = WAVE_PRESETS[resolvedId];
+  }, [preset]);
 
   useEffect(() => {
     if (!enableRipple) return;
@@ -163,6 +246,11 @@ export function WaterRippleBackdrop({
     const uTexSize = gl.getUniformLocation(program, "u_texSize");
     const uTime = gl.getUniformLocation(program, "u_time");
     const uBrighten = gl.getUniformLocation(program, "u_brighten");
+    const uDispX = gl.getUniformLocation(program, "u_dispX");
+    const uDispY = gl.getUniformLocation(program, "u_dispY");
+    const uShade = gl.getUniformLocation(program, "u_shade");
+    const uCrest = gl.getUniformLocation(program, "u_crest");
+    const uSpeed = gl.getUniformLocation(program, "u_speed");
 
     const texture = gl.createTexture();
     gl.bindTexture(gl.TEXTURE_2D, texture);
@@ -202,11 +290,17 @@ export function WaterRippleBackdrop({
     let rafId = 0;
     const render = () => {
       if (textureReady) {
+        const p = presetRef.current;
         gl.uniform1i(uTexture, 0);
         gl.uniform2f(uResolution, canvas.width, canvas.height);
         gl.uniform2f(uTexSize, texWidth, texHeight);
         gl.uniform1f(uTime, performance.now() / 1000);
         gl.uniform1f(uBrighten, brighten ? 1.0 : 0.0);
+        gl.uniform1f(uDispX, p.dispX);
+        gl.uniform1f(uDispY, p.dispY);
+        gl.uniform1f(uShade, p.shade);
+        gl.uniform1f(uCrest, p.crest);
+        gl.uniform1f(uSpeed, p.speed);
         gl.drawArrays(gl.TRIANGLES, 0, 6);
       }
       rafId = window.requestAnimationFrame(render);
