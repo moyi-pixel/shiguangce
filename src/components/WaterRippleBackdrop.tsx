@@ -40,11 +40,11 @@ float waveField(vec2 uv, float coverY, float aspect, float t) {
   float distFromShore = max(coverY - 0.14, 0.06);
   float perspY = clamp(1.0 / distFromShore, 1.1, 8.0);
 
-  // 严格匹配原图水平波纹，沿统一微风节奏推进
+  // 严格匹配原图水平波纹，但保持密集、明快、有生命力的微风节奏
   float x = uv.x * aspect;
-  float w1 = sin(perspY * 8.5 - t * 2.2 + sin(x * 2.6 - t * 0.65) * 0.45) * 0.55;
-  float w2 = sin(perspY * 15.5 - t * 2.9 - x * 1.3) * 0.30;
-  float w3 = sin(x * 4.8 - t * 1.45 + perspY * 2.8) * 0.15;
+  float w1 = sin(perspY * 18.0 - t * 2.8 + sin(x * 2.2 - t * 0.6) * 0.35) * 0.52;
+  float w2 = sin(perspY * 32.0 - t * 3.6) * 0.32;
+  float w3 = sin(perspY * 50.0 - t * 4.4) * 0.16;
   return w1 + w2 + w3;
 }
 
@@ -55,33 +55,33 @@ void main() {
   // 精确对齐原图 21% 处的湖岸线，岸上树木完全静止，水面柔和过渡
   float waterMask = smoothstep(0.21, 0.28, coverUv.y);
 
-  float eps = 0.0025;
+  float eps = 0.0022;
   float h0 = waveField(v_uv, coverUv.y, aspect, u_time);
   float hx = waveField(v_uv + vec2(eps / aspect, 0.0), coverUv.y, aspect, u_time);
   float hy = waveField(v_uv + vec2(0.0, eps), coverUv.y, aspect, u_time);
   vec2 waveGrad = vec2(hx - h0, hy - h0) / eps;
 
-  // 清晰可见的倒影水平微摆 + 轻柔纵向波浪起伏（约 6~10px，既有活水感又顺滑自然）
+  // 鲜活可见的倒影摆动 + 清晰纵向波浪推进
   float depthScale = smoothstep(0.20, 0.85, coverUv.y);
   vec2 disp = vec2(
-    waveGrad.x * 0.0018 + h0 * 0.0046,
-    waveGrad.y * 0.00042
-  ) * waterMask * (0.55 + 0.45 * depthScale);
+    waveGrad.x * 0.0018 + h0 * 0.0055,
+    waveGrad.y * 0.00095
+  ) * waterMask * (0.6 + 0.4 * depthScale);
 
   vec2 sampleUv = clamp(coverUv + disp, vec2(0.002), vec2(0.998));
   vec3 color = texture2D(u_texture, sampleUv).rgb;
 
   if (u_brighten > 0.5) {
-    color = color * 1.15 + vec3(0.015, 0.035, 0.035);
+    color = color * 1.16 + vec3(0.02, 0.04, 0.04);
     float luma = dot(color, vec3(0.299, 0.587, 0.114));
-    color = mix(vec3(luma), color, 1.24);
+    color = mix(vec3(luma), color, 1.25);
   }
 
-  // 柔和自然的水波反光（不刺眼、不成白条，但能清晰看清波纹流动）
-  vec3 normal = normalize(vec3(-waveGrad.x * 0.014, -waveGrad.y * 0.014, 1.0));
-  vec3 lightDir = normalize(vec3(0.12, -0.45, 0.88));
-  float spec = pow(max(dot(normal, lightDir), 0.0), 18.0);
-  color += vec3(0.84, 0.98, 1.0) * spec * (u_brighten > 0.5 ? 0.14 : 0.09) * waterMask;
+  // 波峰清透灵动的阳光碎光（高指数只点亮波峰，不糊成一片白）
+  vec3 normal = normalize(vec3(-waveGrad.x * 0.025, -waveGrad.y * 0.018, 1.0));
+  vec3 lightDir = normalize(vec3(0.08, -0.42, 0.90));
+  float spec = pow(max(dot(normal, lightDir), 0.0), 26.0);
+  color += vec3(0.86, 0.99, 1.0) * spec * (u_brighten > 0.5 ? 0.30 : 0.18) * waterMask;
 
   gl_FragColor = vec4(clamp(color, 0.0, 1.0), 1.0);
 }
