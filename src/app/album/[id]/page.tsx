@@ -154,38 +154,102 @@ export default async function AlbumPage({
           </div>
         </header>
 
-        {/* 对开画册章节：桌面端左图右文 / 左文右图交替，克制留白 */}
-        <section className="space-y-16 sm:space-y-24">
+        {/* 杂志感错落画册章节：4 种版式轮换，打破机械对称 */}
+        <section className="space-y-20 sm:space-y-28">
           {content.scenes.map((s, i) => {
             const art = getSceneArt(sceneIds[i] ?? "city-night");
-            const imageFirst = i % 2 === 0;
+            const variant = i % 4;
+            const glassClass = `${theme.surfaceClass} ${
+              theme.id === "daylight" ? "liquid-glass" : ""
+            }`;
+
+            const cardBody = (
+              <>
+                <p
+                  className={`font-mono text-xs tracking-[0.2em] ${theme.accentTextClass}`}
+                >
+                  {String(i + 1).padStart(2, "0")} / {s.month}
+                </p>
+                <h2 className="font-serif text-2xl font-semibold tracking-tight">
+                  {s.title}
+                </h2>
+                <p className={`text-[15px] leading-8 ${theme.mutedTextClass}`}>
+                  {s.text}
+                </p>
+              </>
+            );
+
+            if (variant === 0) {
+              // 版式 A：大图偏左微微倾角 + 玻璃文字卡向右下微叠
+              return (
+                <RevealSection key={i}>
+                  <article className="relative">
+                    <div
+                      className={`w-full transition-transform duration-500 hover:rotate-0 md:w-[68%] md:-rotate-[0.6deg] ${theme.frameClass}`}
+                    >
+                      {art && <art.Component />}
+                    </div>
+                    <div
+                      className={`relative z-10 mx-3 -mt-6 space-y-3 rounded-2xl p-6 md:mx-0 md:-mt-20 md:ml-auto md:w-[44%] ${glassClass}`}
+                    >
+                      {cardBody}
+                    </div>
+                  </article>
+                </RevealSection>
+              );
+            }
+
+            if (variant === 1) {
+              // 版式 B：偏右画幅 + 左侧偏上交错微叠文字卡
+              return (
+                <RevealSection key={i}>
+                  <article className="grid items-start md:grid-cols-12">
+                    <div
+                      className={`w-full transition-transform duration-500 hover:rotate-0 md:col-span-7 md:col-start-6 md:row-start-1 md:rotate-[0.65deg] ${theme.frameClass}`}
+                    >
+                      {art && <art.Component />}
+                    </div>
+                    <div
+                      className={`relative z-10 mx-3 -mt-6 space-y-3 rounded-2xl p-6 md:col-span-6 md:col-start-1 md:row-start-1 md:mx-0 md:-mr-8 md:mt-8 ${glassClass}`}
+                    >
+                      {cardBody}
+                    </div>
+                  </article>
+                </RevealSection>
+              );
+            }
+
+            if (variant === 2) {
+              // 版式 C：宽幅居中画报 + 下方居中留白题记
+              return (
+                <RevealSection key={i}>
+                  <article className="mx-auto max-w-3xl">
+                    <div className={`w-full ${theme.frameClass}`}>
+                      {art && <art.Component />}
+                    </div>
+                    <div
+                      className={`relative z-10 mx-4 -mt-8 space-y-3 rounded-2xl p-6 text-center md:mx-auto md:-mt-12 md:max-w-lg md:px-8 ${glassClass}`}
+                    >
+                      {cardBody}
+                    </div>
+                  </article>
+                </RevealSection>
+              );
+            }
+
+            // 版式 D：画幅微右移 + 左下角错位叠卡
             return (
               <RevealSection key={i}>
-                <article className="grid items-center gap-6 md:grid-cols-12 md:gap-10">
+                <article className="relative">
                   <div
-                    className={`md:col-span-7 ${
-                      imageFirst ? "md:order-1" : "md:order-2"
-                    } ${theme.frameClass}`}
+                    className={`w-full transition-transform duration-500 hover:rotate-0 md:ml-[18%] md:w-[66%] md:-rotate-[0.45deg] ${theme.frameClass}`}
                   >
                     {art && <art.Component />}
                   </div>
-
                   <div
-                    className={`space-y-3 rounded-2xl p-6 md:col-span-5 ${
-                      imageFirst ? "md:order-2" : "md:order-1"
-                    } ${theme.surfaceClass} ${theme.id === "daylight" ? "liquid-glass" : ""}`}
+                    className={`relative z-10 mx-3 -mt-6 space-y-3 rounded-2xl p-6 md:mx-0 md:-mt-16 md:w-[44%] ${glassClass}`}
                   >
-                    <p
-                      className={`font-mono text-xs tracking-[0.2em] ${theme.accentTextClass}`}
-                    >
-                      {String(i + 1).padStart(2, "0")} / {s.month}
-                    </p>
-                    <h2 className="font-serif text-2xl font-semibold tracking-tight">
-                      {s.title}
-                    </h2>
-                    <p className={`text-[15px] leading-8 ${theme.mutedTextClass}`}>
-                      {s.text}
-                    </p>
+                    {cardBody}
                   </div>
                 </article>
               </RevealSection>
