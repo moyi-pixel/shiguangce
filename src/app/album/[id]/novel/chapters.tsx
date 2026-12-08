@@ -13,7 +13,7 @@ interface ApiNovel {
   chapters: ApiChapter[];
 }
 
-/** 章节区：纯正短篇小说阅读排版（不重复长卷插画），第 1 章免费试读，后续章节付费解锁 */
+/** 章节区：夜空背景上的沉浸式铺满排版，第 1 章免费试读，后续章节付费解锁 */
 export function NovelChapters({
   albumId,
   paid,
@@ -46,10 +46,10 @@ export function NovelChapters({
 
   if (loading) {
     return (
-      <div className="space-y-4 rounded-3xl bg-white/70 p-8 text-center dark:bg-zinc-900/70">
+      <div className="space-y-4 py-12 text-center">
         <p className="text-3xl">✍️</p>
-        <p className="text-sm font-medium">AI 小说作者正在码字…</p>
-        <p className="text-xs leading-6 text-zinc-400">
+        <p className="text-sm font-medium text-white">AI 小说作者正在码字…</p>
+        <p className="text-xs leading-6 text-zinc-300/80">
           正在把你一年的片段编织成以你为主角的故事，约需十几秒
         </p>
       </div>
@@ -58,8 +58,8 @@ export function NovelChapters({
 
   if (error || !novel) {
     return (
-      <div className="space-y-3 rounded-3xl bg-white/70 p-8 text-center dark:bg-zinc-900/70">
-        <p className="text-sm text-red-500">{error ?? "加载失败"}</p>
+      <div className="space-y-3 rounded-3xl border border-white/15 bg-black/40 p-8 text-center backdrop-blur-md">
+        <p className="text-sm text-rose-300">{error ?? "加载失败"}</p>
         <button
           onClick={load}
           className="rounded-full bg-orange-600 px-6 py-2 text-sm text-white hover:bg-orange-700"
@@ -71,50 +71,48 @@ export function NovelChapters({
   }
 
   return (
-    <section className="space-y-8">
-      {/* 书名导语卡 */}
-      <div className="space-y-2.5 rounded-3xl bg-white/85 p-7 text-center shadow-sm ring-1 ring-orange-100/60 dark:bg-zinc-900/80 dark:ring-zinc-800">
-        <p className="text-[10px] tracking-[0.35em] text-orange-500">
-          原 创 番 外 小 说
-        </p>
-        <h2 className="text-2xl font-bold tracking-tight">《{novel.title}》</h2>
-        <p className="mx-auto max-w-sm text-sm leading-6 text-zinc-500">
+    <section className="space-y-12">
+      {/* 书名导语 */}
+      <div className="space-y-3 border-y border-white/15 py-7 text-center">
+        <h2 className="text-2xl font-bold tracking-tight text-white drop-shadow">
+          《{novel.title}》
+        </h2>
+        <p className="mx-auto max-w-lg text-sm leading-7 text-zinc-200/85">
           {novel.hook}
         </p>
-        <div className="flex items-center justify-center gap-3 pt-1 text-xs text-zinc-400">
-          <span>共 {novel.chapters.length} 章</span>
-          <span>·</span>
-          <span>{paid ? "已解锁全本" : "第 1 章免费试读"}</span>
-        </div>
+        <p className="text-xs text-amber-200/75">
+          共 {novel.chapters.length} 章 · {paid ? "已解锁全本" : "第 1 章免费试读"}
+        </p>
       </div>
 
-      {/* 章节正文 */}
-      <div className="space-y-6">
+      {/* 正文直接铺满夜空画布 */}
+      <div className="space-y-12">
         {novel.chapters.map((c, i) => (
-          <article
-            key={i}
-            className="rounded-3xl bg-white/80 p-6 shadow-sm ring-1 ring-orange-100/50 dark:bg-zinc-900/75 dark:ring-zinc-800"
-          >
-            <p className="font-mono text-[11px] tracking-wider text-orange-500">
-              CHAPTER {String(i + 1).padStart(2, "0")}
-            </p>
-            <h3 className="mt-1.5 text-lg font-bold tracking-tight">
-              {c.title}
-            </h3>
+          <article key={i} className="space-y-4">
+            <div className="space-y-1">
+              <p className="font-mono text-[11px] tracking-widest text-amber-300/80">
+                CHAPTER {String(i + 1).padStart(2, "0")}
+              </p>
+              <h3 className="text-xl font-bold tracking-tight text-white">
+                {c.title}
+              </h3>
+            </div>
             {c.text ? (
-              <div className="mt-4 space-y-4 text-[15px] leading-8 text-zinc-700 dark:text-zinc-300">
+              <div className="space-y-5 text-[16px] leading-8 text-zinc-100/90 drop-shadow-[0_1px_2px_rgba(0,0,0,0.6)]">
                 {c.text.split(/\n{2,}/).map((para, idx) => (
-                  <p key={idx} className="indent-7">
+                  <p key={idx} className="indent-8">
                     {para.trim()}
                   </p>
                 ))}
               </div>
             ) : (
-              <div className="mt-4 space-y-1.5 rounded-2xl border border-dashed border-orange-300/80 bg-orange-50/50 p-6 text-center dark:border-zinc-700 dark:bg-zinc-900">
+              <div className="space-y-2 rounded-2xl border border-dashed border-amber-300/35 bg-black/35 p-6 text-center backdrop-blur-sm">
                 <p className="text-xl">🔒</p>
-                <p className="text-sm font-medium">后续剧情待解锁</p>
-                <p className="text-xs text-zinc-500">
-                  解锁高清拾光册即可畅读本章及全部后续章节
+                <p className="text-sm font-medium text-amber-100">
+                  本章剧情待解锁
+                </p>
+                <p className="text-xs text-zinc-300/80">
+                  解锁全本即可在夜空下继续阅读后续章节
                 </p>
               </div>
             )}

@@ -3,8 +3,6 @@ import Link from "next/link";
 import { getAlbum } from "@/lib/db";
 import { AlbumContent } from "@/lib/questions";
 import { getSceneArt, pickSceneIds } from "@/components/illustrations";
-import { PreviewChip, Watermark } from "@/components/Watermark";
-import { UnlockButton } from "@/components/UnlockButton";
 import ExportAlbumButton from "@/components/ExportAlbumButton";
 import { getAlbumTheme } from "@/lib/themes";
 import { resolveAvailableScenes, resolveSceneId } from "@/lib/sceneFiles";
@@ -102,10 +100,9 @@ export default async function AlbumPage({
   return (
     <div className={`flex flex-1 flex-col items-center ${theme.pageBgClass}`}>
       <main className="w-full max-w-lg space-y-12 p-5 pb-10 print:max-w-2xl print:space-y-8 print:py-4">
-        {/* 开场封面，白字压图 */}
+        {/* 开场封面，白字压图（全部高清公开，不打水印） */}
         <header className="relative -mx-5 overflow-hidden rounded-b-3xl print:mx-0 print:rounded-3xl">
           {heroArt && <heroArt.Component />}
-          {!paid && <Watermark />}
           <div className="absolute inset-0 flex flex-col items-center justify-end pb-10 text-center">
             <p className="text-[10px] tracking-[0.4em] text-white/75">
               周 年 拾 光 册 · {theme.name}
@@ -129,12 +126,6 @@ export default async function AlbumPage({
               <article key={i} className="space-y-4">
                 <div className="relative overflow-hidden rounded-3xl shadow-md shadow-orange-900/5 ring-1 ring-orange-100/70 dark:ring-zinc-800">
                   {art && <art.Component />}
-                  {!paid && (
-                    <>
-                      <Watermark />
-                      <PreviewChip />
-                    </>
-                  )}
                 </div>
                 <div className="space-y-1.5 px-1">
                   <div className="flex items-baseline justify-between">
@@ -169,12 +160,6 @@ export default async function AlbumPage({
         <section className="relative overflow-hidden rounded-3xl shadow-lg shadow-orange-900/10">
           {finaleArt && <finaleArt.Component />}
           <div className="absolute inset-0 bg-gradient-to-t from-black/65 via-black/35 to-black/15" />
-          {!paid && (
-            <>
-              <Watermark />
-              <PreviewChip />
-            </>
-          )}
           <div className="absolute inset-0 flex flex-col items-center justify-center p-6 text-center">
             <p className="text-5xl drop-shadow">{content.tag.emoji}</p>
             <p className="mt-4 text-2xl font-bold text-white drop-shadow">
@@ -186,43 +171,29 @@ export default async function AlbumPage({
           </div>
         </section>
 
-        {/* 番外小说入口 */}
-        <Link
-          href={`/album/${id}/novel`}
-          className={`block rounded-3xl border bg-white/70 p-5 transition hover:border-orange-400 hover:shadow-md dark:bg-zinc-900/70 print:hidden ${theme.cardBorderClass}`}
-        >
-          <div className="flex items-center gap-4">
-            <span className="text-3xl">📖</span>
-            <div className="flex-1">
-              <p className="text-sm font-semibold">
-                番外 · 把你的一年写成小说
-              </p>
-              <p className="mt-0.5 text-xs text-zinc-500">
-                AI 网文作者已就位，主角是你，免费读第一章 →
-              </p>
-            </div>
+        {/* 结尾主动作：生成番外小说（新开页） + 导出纪念册 */}
+        <footer className="space-y-5 pb-8 text-center print:hidden">
+          <div className={`space-y-4 rounded-3xl border bg-white/80 p-6 shadow-sm dark:bg-zinc-900/75 ${theme.cardBorderClass}`}>
+            <p className="text-xs tracking-[0.25em] text-orange-500">
+              下 一 站 · 番 外 小 说
+            </p>
+            <p className="text-base font-semibold">
+              想把这一年写成以你为主角的小说吗？
+            </p>
+            <p className="text-xs leading-6 text-zinc-500">
+              AI 将把你的经历重构成连载短篇，在夜空下铺满你的故事
+            </p>
+            <Link
+              href={`/album/${id}/novel`}
+              target="_blank"
+              rel="noopener noreferrer"
+              className={`inline-flex h-12 w-full max-w-xs items-center justify-center gap-2 rounded-full text-sm font-semibold text-white shadow-md transition hover:brightness-110 ${theme.buttonBgClass}`}
+            >
+              <span>✨ 生成我的年度番外小说</span>
+              <span>→</span>
+            </Link>
           </div>
-        </Link>
-
-        {/* 付费墙 */}
-        <footer className="space-y-6 pb-8 text-center print:hidden">
-          {paid ? (
-            <div className="space-y-3 rounded-3xl border border-emerald-200/70 bg-white/80 p-5 dark:border-zinc-800 dark:bg-zinc-900/70">
-              <p className="text-sm font-medium text-emerald-600 dark:text-emerald-400">
-                已解锁高清无水印版
-              </p>
-              <ExportAlbumButton />
-            </div>
-          ) : (
-            <div className="space-y-4 rounded-3xl border border-orange-200/70 bg-white/70 p-6 dark:border-zinc-800 dark:bg-zinc-900/70">
-              <p className="text-base font-semibold">喜欢这份年度总结吗？</p>
-              <p className="text-xs leading-6 text-zinc-500">
-                预览版带水印 · 一次性 ¥1.9 解锁高清无水印长卷
-                <br />+ 完整番外小说 + 纪念册 PDF 导出
-              </p>
-              <UnlockButton albumId={id} />
-            </div>
-          )}
+          <ExportAlbumButton />
           <Link
             href="/"
             className="inline-block text-xs text-zinc-400 hover:text-zinc-600"
