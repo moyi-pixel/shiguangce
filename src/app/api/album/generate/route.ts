@@ -4,6 +4,8 @@ import { createAlbum } from "@/lib/db";
 import { generateAlbum } from "@/lib/album";
 import { getAlbumTheme } from "@/lib/themes";
 
+export const maxDuration = 60;
+
 export async function POST(req: NextRequest) {
   try {
     const body = (await req.json().catch(() => ({}))) as {

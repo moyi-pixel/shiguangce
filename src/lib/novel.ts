@@ -90,7 +90,7 @@ export async function generateNovel(
   album: AlbumContent
 ): Promise<{ novel: NovelContent; source: "glm" | "mock" }> {
   try {
-    const raw = await glmChat(buildNovelMessages(album), 8500);
+    const raw = await glmChat(buildNovelMessages(album), 12000);
     if (raw) {
       const parsed = parseNovel(raw);
       if (parsed) return { novel: parsed, source: "glm" };

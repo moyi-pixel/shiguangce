@@ -107,10 +107,14 @@ function parseAlbum(raw: string): AlbumContent | null {
 export async function generateAlbum(
   answers: string[]
 ): Promise<{ content: AlbumContent; source: "glm" | "mock" }> {
-  const raw = await glmChat(buildMessages(answers));
-  if (raw) {
-    const parsed = parseAlbum(raw);
-    if (parsed) return { content: parsed, source: "glm" };
+  try {
+    const raw = await glmChat(buildMessages(answers), 15000);
+    if (raw) {
+      const parsed = parseAlbum(raw);
+      if (parsed) return { content: parsed, source: "glm" };
+    }
+  } catch (err) {
+    console.warn("GLM 长卷生成超时或失败，回退演示样例:", err);
   }
   return { content: MOCK_ALBUM, source: "mock" };
 }
