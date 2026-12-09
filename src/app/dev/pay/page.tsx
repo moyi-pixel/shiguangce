@@ -73,7 +73,7 @@ export default function DevPayPage() {
           className="h-12 w-full rounded-full bg-blue-600 text-white transition-colors hover:bg-blue-700 disabled:opacity-50"
           disabled={status === "创建订单中…"}
         >
-          发起测试支付 ¥1.90
+          发起测试支付 ¥0.90
         </button>
         <dl className="w-full space-y-2 text-sm">
           <div className="flex justify-between">

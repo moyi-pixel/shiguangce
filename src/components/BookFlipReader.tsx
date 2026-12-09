@@ -62,7 +62,7 @@ const BookPage = forwardRef<
             {page.title}
           </h4>
           <p className="mx-auto max-w-[230px] text-xs leading-6 text-stone-600">
-            本章节尚未解锁。请在书页下方点击「解锁全部后续章节 ¥1.9」后继续阅读。
+            本章节尚未解锁。请在书页下方点击「解锁全部后续章节 ¥0.9」后继续阅读。
           </p>
         </div>
         <p className="font-mono text-[10px] text-stone-400">

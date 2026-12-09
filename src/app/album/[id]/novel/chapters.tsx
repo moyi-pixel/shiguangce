@@ -289,9 +289,9 @@ export function NovelChapters({
                 想知道接下来的故事吗？
               </p>
               <p className="text-xs leading-6 text-zinc-300">
-                一次性 ¥1.9 解锁后续全部章节，继续在夜空下读完你的一年
+                一次性 ¥0.9 解锁后续全部章节，继续在夜空下读完你的一年
               </p>
-              <UnlockButton albumId={albumId} label="解锁全部后续章节 ¥1.9" />
+              <UnlockButton albumId={albumId} label="解锁全部后续章节 ¥0.9" />
             </div>
           </div>
         )}

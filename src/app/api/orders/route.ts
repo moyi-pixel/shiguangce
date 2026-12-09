@@ -5,7 +5,7 @@ import { createPagePay } from "@/lib/alipay";
 
 /** 收费档位（元）。后面加档位只改这里。 */
 const PRICES: Record<string, string> = {
-  single: "1.90",
+  single: "0.90",
   five: "4.90",
 };
 

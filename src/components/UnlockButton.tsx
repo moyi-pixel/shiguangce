@@ -14,7 +14,7 @@ const MAX_POLL_TICKS = 90; // 2s × 90 ≈ 3 分钟
 /** 解锁按钮：创建订单 → 拉起收银台 → 轮询订单状态（支持手动确认与取消重试） */
 export function UnlockButton({
   albumId,
-  label = "解锁后续全部章节 ¥1.9",
+  label = "解锁后续全部章节 ¥0.9",
 }: {
   albumId: string;
   label?: string;
