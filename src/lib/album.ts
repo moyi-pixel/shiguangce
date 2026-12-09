@@ -1,4 +1,4 @@
-import { getGlmKeys, glmChat } from "@/lib/glm";
+import { glmChat, hasParallelAiCapacity } from "@/lib/glm";
 import {
   AlbumContent,
   INTERVIEW_QUESTIONS,
@@ -176,10 +176,8 @@ function parseHalfScenes(raw: string): { scenes: Scene[]; curve: number[] } | nu
 export async function generateAlbum(
   answers: string[]
 ): Promise<{ content: AlbumContent; source: "glm" | "mock" }> {
-  const keys = getGlmKeys();
-
-  // 双 Key 并发拆任务：Key 1 写前 3 场景+标题标签，Key 2 写后 3 场景
-  if (keys.length >= 2 && answers.length >= 4) {
+  // 并发拆任务：前半写前 3 场景+标题标签，后半写后 3 场景
+  if (hasParallelAiCapacity() && answers.length >= 4) {
     try {
       const [resA, resB] = await Promise.allSettled([
         glmChat(buildHalfMessages(answers, "first"), 20000, 0, 800),

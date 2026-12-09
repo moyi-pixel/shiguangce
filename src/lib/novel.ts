@@ -1,4 +1,4 @@
-import { getGlmKeys, glmChat, glmChatStream } from "@/lib/glm";
+import { glmChat, glmChatStream, hasParallelAiCapacity } from "@/lib/glm";
 import { AlbumContent } from "@/lib/questions";
 
 export interface NovelChapter {
@@ -270,8 +270,7 @@ function mergeParallelNovel(
 export async function generateNovel(
   album: AlbumContent
 ): Promise<{ novel: NovelContent; source: "glm" | "mock" }> {
-  const keys = getGlmKeys();
-  if (keys.length >= 2) {
+  if (hasParallelAiCapacity()) {
     try {
       const [r1, r2] = await Promise.all([
         glmChat(buildChapter1Messages(album), 25000, 0, 1500),
@@ -300,8 +299,7 @@ export async function generateNovelStream(
   album: AlbumContent,
   onProgress: (partial: NovelContent) => void
 ): Promise<{ novel: NovelContent; source: "glm" | "mock" }> {
-  const keys = getGlmKeys();
-  if (keys.length >= 2) {
+  if (hasParallelAiCapacity()) {
     try {
       let lastEmit = 0;
       let ch2Cache: NovelChapter | null = null;
