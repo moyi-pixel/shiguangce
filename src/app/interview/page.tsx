@@ -1,25 +1,44 @@
 "use client";
 
+import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import { useState } from "react";
 import { INTERVIEW_QUESTIONS } from "@/lib/questions";
-import { ALBUM_THEMES, type AlbumStyleId } from "@/lib/themes";
-import { WaterRippleBackdrop } from "@/components/WaterRippleBackdrop";
+import { AlbumStyleId, ALBUM_THEMES } from "@/lib/themes";
+import { StarfieldParticles } from "@/components/StarfieldParticles";
 
-const THEME_LIST = Object.values(ALBUM_THEMES);
+const THEME_LIST = Object.values(ALBUM_THEMES) as (typeof ALBUM_THEMES)[AlbumStyleId][];
+
+const GENERATING_STAGES = [
+  "正在整理你的 6 段年度记忆…",
+  "正在匹配情绪曲线与插画场景…",
+  "正在为你装订专属拾光册…",
+];
 
 export default function InterviewPage() {
   const router = useRouter();
   const [step, setStep] = useState(0);
-  const [answers, setAnswers] = useState<string[]>(
+  const [answers, setAnswers] = useState<string[]>(() =>
     INTERVIEW_QUESTIONS.map(() => "")
   );
-  const [style, setStyle] = useState<AlbumStyleId>("daylight");
+  const [style, setStyle] = useState<AlbumStyleId>("night");
   const [submitting, setSubmitting] = useState(false);
+  const [genStage, setGenStage] = useState(0);
   const [error, setError] = useState<string | null>(null);
 
   const total = INTERVIEW_QUESTIONS.length;
   const done = step >= total;
+  const progressPct = Math.round(((Math.min(step + 1, total)) / total) * 100);
+
+  useEffect(() => {
+    if (!submitting) {
+      setGenStage(0);
+      return;
+    }
+    const timer = setInterval(() => {
+      setGenStage((prev) => (prev + 1) % GENERATING_STAGES.length);
+    }, 1500);
+    return () => clearInterval(timer);
+  }, [submitting]);
 
   function setAnswer(value: string) {
     setAnswers((prev) => prev.map((a, i) => (i === step ? value : a)));
@@ -47,107 +66,143 @@ export default function InterviewPage() {
   }
 
   const backdrop = (
-    <WaterRippleBackdrop
-      imageUrl="/scenes/bg-lake.jpg"
-      tintClass="bg-gradient-to-b from-white/10 via-transparent to-cyan-100/15"
-      enableRipple
-      brighten
-    />
+    <>
+      <div
+        aria-hidden="true"
+        className="pointer-events-none fixed inset-0 -z-20 overflow-hidden bg-gradient-to-b from-[#090d1b] via-[#101936] to-[#1a183b] print:hidden"
+      >
+        <img
+          src="/scenes/night-hills.webp"
+          alt=""
+          className="h-full w-full object-cover object-center opacity-55"
+        />
+        <div className="absolute inset-0 bg-gradient-to-b from-[#090d1b]/60 via-[#0f172a]/45 to-[#090d1b]/85" />
+      </div>
+      <StarfieldParticles id="interview-starfield" tint="night" />
+    </>
   );
 
   if (done) {
     return (
-      <div className="relative flex flex-1 flex-col items-center justify-center p-6">
+      <div className="relative flex min-h-dvh flex-1 flex-col items-center justify-center overflow-hidden px-5 pb-[max(1.5rem,env(safe-area-inset-bottom))] pt-8 text-white">
         {backdrop}
-        <div className="liquid-glass flex w-full max-w-md flex-col items-center gap-6 rounded-3xl border border-white/80 bg-[#fffdf8]/80 p-7 backdrop-blur-xl sm:p-9">
+        <div className="relative z-10 flex w-full max-w-md flex-col items-center gap-6 rounded-3xl border border-amber-200/20 bg-slate-900/70 p-7 shadow-2xl backdrop-blur-xl sm:p-9">
           <div className="space-y-2 text-center">
-            <p className="text-4xl">📖</p>
-            <h1 className="font-serif text-2xl font-bold text-stone-800">
-              回答完毕
+            <p className="text-4xl">{submitting ? "✨" : "📖"}</p>
+            <h1 className="font-serif text-2xl font-bold text-amber-50">
+              {submitting ? "正在装订你的拾光册" : "回答完毕"}
             </h1>
-            <p className="text-sm text-stone-600">
-              挑一套喜欢的画册主题，AI 正在把你的这一年写成拾光册…
+            <p className="text-sm text-slate-300">
+              {submitting
+                ? GENERATING_STAGES[genStage]
+                : "挑一套喜欢的画册主题，AI 正在把你的这一年写成拾光册…"}
             </p>
           </div>
-          <div className="w-full space-y-2.5">
-            {THEME_LIST.map((t) => {
-              const active = style === t.id;
-              return (
-                <button
-                  key={t.id}
-                  type="button"
-                  onClick={() => setStyle(t.id)}
-                  className={`flex w-full items-center gap-3 rounded-2xl border p-3.5 text-left transition-all ${
-                    active
-                      ? "border-teal-600 bg-teal-50/75 shadow-sm ring-1 ring-teal-500/30"
-                      : "border-stone-200/80 bg-white/75 hover:bg-white"
-                  }`}
-                >
-                  <span
-                    className={`h-3.5 w-3.5 shrink-0 rounded-full ${t.badgeColor}`}
-                  />
-                  <div className="min-w-0 flex-1">
-                    <p className="text-sm font-semibold text-stone-800">
-                      {t.name}
-                    </p>
-                    <p className="truncate text-xs text-stone-500">
-                      {t.tagline}
-                    </p>
-                  </div>
-                  {active && (
-                    <span className="text-xs font-medium text-teal-700">
-                      已选
-                    </span>
-                  )}
-                </button>
-              );
-            })}
-          </div>
+
+          {submitting ? (
+            <div className="w-full space-y-3 py-4">
+              <div className="h-2 w-full overflow-hidden rounded-full bg-white/10">
+                <div
+                  className="h-full rounded-full bg-gradient-to-r from-orange-500 via-amber-400 to-rose-400 transition-all duration-700"
+                  style={{ width: `${35 + genStage * 28}%` }}
+                />
+              </div>
+              <p className="text-center font-mono text-xs text-amber-300/90">
+                {GENERATING_STAGES[genStage]}
+              </p>
+            </div>
+          ) : (
+            <div className="w-full space-y-2.5">
+              {THEME_LIST.map((t) => {
+                const active = style === t.id;
+                return (
+                  <button
+                    key={t.id}
+                    type="button"
+                    onClick={() => setStyle(t.id)}
+                    className={`flex w-full items-center gap-3 rounded-2xl border p-3.5 text-left transition-all ${
+                      active
+                        ? "border-amber-400/70 bg-amber-500/15 shadow-sm ring-1 ring-amber-400/35"
+                        : "border-white/15 bg-white/5 hover:bg-white/10"
+                    }`}
+                  >
+                    <span
+                      className={`h-3.5 w-3.5 shrink-0 rounded-full ${t.badgeColor}`}
+                    />
+                    <div className="min-w-0 flex-1">
+                      <p className="text-sm font-semibold text-white">
+                        {t.name}
+                      </p>
+                      <p className="truncate text-xs text-slate-300">
+                        {t.tagline}
+                      </p>
+                    </div>
+                    {active && (
+                      <span className="text-xs font-medium text-amber-300">
+                        已选
+                      </span>
+                    )}
+                  </button>
+                );
+              })}
+            </div>
+          )}
+
           {error && (
-            <p className="w-full rounded-xl bg-red-50 p-3 text-center text-sm text-red-600">
+            <p className="w-full rounded-xl bg-rose-950/70 p-3 text-center text-sm text-rose-200">
               {error}
             </p>
           )}
+
           <button
             onClick={submit}
             disabled={submitting}
-            className="h-12 w-full rounded-full bg-gradient-to-r from-orange-500 to-amber-500 text-sm font-semibold text-white shadow-lg shadow-orange-500/25 transition hover:brightness-105 disabled:opacity-50"
+            className="h-12 w-full rounded-full bg-gradient-to-r from-orange-500 to-amber-500 text-sm font-semibold text-white shadow-lg shadow-orange-500/25 transition hover:brightness-110 disabled:opacity-60"
           >
-            {submitting ? "生成中…" : "生成我的拾光册"}
+            {submitting ? "生成中，请稍候…" : "生成我的拾光册"}
           </button>
-          <button
-            onClick={() => {
-              setStep(total - 1);
-              setError(null);
-            }}
-            className="text-sm text-stone-500 hover:text-stone-700"
-          >
-            返回修改上一题
-          </button>
+
+          {!submitting && (
+            <button
+              onClick={() => {
+                setStep(total - 1);
+                setError(null);
+              }}
+              className="text-sm text-slate-400 hover:text-white"
+            >
+              返回修改上一题
+            </button>
+          )}
         </div>
       </div>
     );
   }
 
   return (
-    <div className="relative flex flex-1 flex-col items-center justify-center p-6">
+    <div className="relative flex min-h-dvh flex-1 flex-col items-center justify-center overflow-hidden px-5 pb-[max(1.5rem,env(safe-area-inset-bottom))] pt-8 text-white">
       {backdrop}
-      <main className="liquid-glass flex w-full max-w-md flex-col gap-7 rounded-3xl border border-white/80 bg-[#fffdf8]/80 p-7 backdrop-blur-xl sm:p-9">
-        <div className="flex gap-1.5">
-          {INTERVIEW_QUESTIONS.map((_, i) => (
-            <div
-              key={i}
-              className={`h-1.5 flex-1 rounded-full transition-colors ${
-                i <= step ? "bg-teal-600" : "bg-teal-600/20"
-              }`}
-            />
-          ))}
+      <main className="relative z-10 flex w-full max-w-md flex-col gap-7 rounded-3xl border border-amber-200/20 bg-slate-900/70 p-7 shadow-2xl backdrop-blur-xl sm:p-9">
+        <div className="space-y-2">
+          <div className="flex items-center justify-between text-xs text-amber-300/90">
+            <span className="font-mono tracking-wider">
+              第 {step + 1} / {total} 题
+            </span>
+            <span className="font-mono">{progressPct}%</span>
+          </div>
+          <div className="flex gap-1.5">
+            {INTERVIEW_QUESTIONS.map((_, i) => (
+              <div
+                key={i}
+                className={`h-1.5 flex-1 rounded-full transition-colors duration-300 ${
+                  i <= step ? "bg-amber-400" : "bg-white/15"
+                }`}
+              />
+            ))}
+          </div>
         </div>
-        <div className="space-y-5">
-          <p className="font-mono text-xs font-medium tracking-wider text-teal-700">
-            {step + 1} / {total}
-          </p>
-          <h1 className="font-serif text-2xl font-semibold leading-relaxed text-stone-800">
+
+        <div className="space-y-4">
+          <h1 className="font-serif text-2xl font-semibold leading-relaxed text-amber-50">
             {INTERVIEW_QUESTIONS[step]}
           </h1>
           <textarea
@@ -155,21 +210,22 @@ export default function InterviewPage() {
             onChange={(e) => setAnswer(e.target.value)}
             rows={4}
             autoFocus
-            placeholder="想到什么写什么，细节越多，拾光册越动人"
-            className="w-full resize-none rounded-2xl border border-stone-200 bg-white/90 p-4 text-base text-stone-800 outline-none placeholder:text-stone-400 focus:border-teal-500"
+            placeholder="想到什么写什么，细节越多，拾光册越动人（本题也可直接跳过）"
+            className="w-full resize-none rounded-2xl border border-white/15 bg-slate-950/60 p-4 text-base text-white outline-none placeholder:text-slate-400 focus:border-amber-400"
           />
         </div>
+
         <div className="flex items-center justify-between">
           <button
             onClick={() => setStep((s) => Math.max(0, s - 1))}
             disabled={step === 0}
-            className="text-sm text-stone-500 hover:text-stone-700 disabled:opacity-0"
+            className="text-sm text-slate-400 hover:text-white disabled:opacity-0"
           >
             上一题
           </button>
           <button
             onClick={() => setStep((s) => s + 1)}
-            className="h-11 w-28 rounded-full bg-gradient-to-r from-orange-500 to-amber-500 text-sm font-semibold text-white shadow-md shadow-orange-500/20 transition hover:brightness-105"
+            className="h-11 min-w-[7rem] rounded-full bg-gradient-to-r from-orange-500 to-amber-500 px-5 text-sm font-semibold text-white shadow-md shadow-orange-500/20 transition hover:brightness-110"
           >
             {answers[step] ? "下一题" : "跳过"}
           </button>

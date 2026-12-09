@@ -48,12 +48,22 @@ export function getSceneArt(id: string): SceneArt | undefined {
   return SCENE_ART.find((s) => s.id === id);
 }
 
-/** 位图底图：铺满画布（略超出留缓推位移余量），可选 kenburns 缓慢推拉 */
+/** 位图底图：夜空渐变兜底 + 铺满画布（略超出留缓推位移余量），可选 kenburns 缓慢推拉 */
 function BitmapBase({ src, kenburns = true }: { src: string; kenburns?: boolean }) {
   return (
-    <g className={kenburns ? "ill-kenburns" : undefined}>
-      <image href={src} x="-12" y="-8" width="624" height="376" preserveAspectRatio="xMidYMid slice" />
-    </g>
+    <>
+      <defs>
+        <linearGradient id="ill-night-fallback" x1="0%" y1="0%" x2="100%" y2="100%">
+          <stop offset="0%" stopColor="#0d1428" />
+          <stop offset="55%" stopColor="#1b1b42" />
+          <stop offset="100%" stopColor="#103647" />
+        </linearGradient>
+      </defs>
+      <rect x="-16" y="-12" width="632" height="384" fill="url(#ill-night-fallback)" />
+      <g className={kenburns ? "ill-kenburns" : undefined}>
+        <image href={src} x="-12" y="-8" width="624" height="376" preserveAspectRatio="xMidYMid slice" />
+      </g>
+    </>
   );
 }
 
