@@ -52,13 +52,13 @@ export const MOCK_ALBUM: AlbumContent = {
 
 const SYSTEM_PROMPT = `你是「周年拾光册」的叙事编辑，负责把普通用户关于过去一年的回答，写成温柔、克制、有画面感的回忆册文案。规则：
 - 全程用第二人称"你"称呼用户
-- 每段 text ≤60字，不堆形容词，写具体的小事和瞬间
+- 每段 text ≤45字，凝练有画面感，写具体的小事和瞬间
 - 人格标签必须从给定的12个里选最贴切的一个，不许自创
 - 只输出 JSON，不要输出任何解释或代码块标记
 
 JSON 格式：
-{"title":"≤12字总标题","subtitle":"≤16字副标题","scenes":[{"month":"几月","title":"≤10字","text":"≤60字"}],"curve":[每个scene对应1~10情绪值],"tag":{"name":"标签名","emoji":"一个表情","blurb":"≤30字标签注解"}}
-scenes 取 5~7 个，覆盖用户回答里最有画面的时刻，情绪要有起伏。
+{"title":"≤12字总标题","subtitle":"≤16字副标题","scenes":[{"month":"几月","title":"≤10字","text":"≤45字"}],"curve":[每个scene对应1~10情绪值],"tag":{"name":"标签名","emoji":"一个表情","blurb":"≤30字标签注解"}}
+scenes 固定取 5 个，覆盖用户回答里最有画面的时刻，情绪要有起伏。
 
 可选标签：${TAG_PRESETS.join("、")}`;
 
@@ -117,7 +117,7 @@ export async function generateAlbum(
   answers: string[]
 ): Promise<{ content: AlbumContent; source: "glm" | "mock" }> {
   try {
-    const raw = await glmChat(buildMessages(answers), 25000);
+    const raw = await glmChat(buildMessages(answers), 25000, 0, 900);
     if (raw) {
       const parsed = parseAlbum(raw);
       if (parsed) return { content: parsed, source: "glm" };

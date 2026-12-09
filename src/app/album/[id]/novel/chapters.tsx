@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { UnlockButton } from "@/components/UnlockButton";
 import { BookFlipReader } from "@/components/BookFlipReader";
 
@@ -27,11 +27,17 @@ export function NovelChapters({
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [streaming, setStreaming] = useState(false);
+  const [binding, setBinding] = useState(false);
   const [readMode, setReadMode] = useState<"scroll" | "flip">("flip");
+  const sawDeltaRef = useRef(false);
+  const readModeRef = useRef(readMode);
+  readModeRef.current = readMode;
 
   const load = useCallback(async () => {
     setLoading(true);
     setStreaming(false);
+    setBinding(false);
+    sawDeltaRef.current = false;
     setError(null);
     try {
       const res = await fetch(`/api/album/${albumId}/novel?stream=1`, {
@@ -65,6 +71,7 @@ export function NovelChapters({
               error?: string;
             };
             if (payload.type === "delta" && payload.novel) {
+              sawDeltaRef.current = true;
               setNovel(payload.novel);
               setLoading(false);
               setStreaming(true);
@@ -72,6 +79,10 @@ export function NovelChapters({
               setNovel(payload.novel);
               setLoading(false);
               setStreaming(false);
+              if (sawDeltaRef.current && readModeRef.current === "flip") {
+                setBinding(true);
+                setTimeout(() => setBinding(false), 1400);
+              }
               gotDone = true;
             } else if (payload.type === "error") {
               throw new Error(payload.error ?? "生成失败");
@@ -186,12 +197,32 @@ export function NovelChapters({
         </div>
       </div>
 
-      {readMode === "flip" && !streaming ? (
-        <BookFlipReader
-          title={novel.title}
-          hook={novel.hook}
-          chapters={novel.chapters}
-        />
+      {binding ? (
+        <div className="mx-auto flex min-h-[380px] max-w-xl flex-col items-center justify-center gap-5 rounded-3xl border border-amber-200/25 bg-slate-950/65 p-8 text-center shadow-2xl backdrop-blur-md transition-all duration-500">
+          <div className="relative flex h-16 w-16 items-center justify-center">
+            <span className="absolute inset-0 animate-ping rounded-full bg-amber-400/20" />
+            <span className="relative text-4xl">📖</span>
+          </div>
+          <div className="space-y-1.5">
+            <p className="font-serif text-lg font-semibold text-amber-100">
+              落笔完成，正在为你装订成册…
+            </p>
+            <p className="text-xs text-zinc-300/80">
+              正在压平纸页、穿入金线，马上展开双页翻书
+            </p>
+          </div>
+          <div className="h-1.5 w-48 overflow-hidden rounded-full bg-white/10">
+            <div className="h-full w-full origin-left animate-[pulse_1.1s_ease-in-out_infinite] rounded-full bg-gradient-to-r from-orange-500 via-amber-400 to-amber-200" />
+          </div>
+        </div>
+      ) : readMode === "flip" && !streaming ? (
+        <div className="animate-[fadeIn_0.5s_ease-out]">
+          <BookFlipReader
+            title={novel.title}
+            hook={novel.hook}
+            chapters={novel.chapters}
+          />
+        </div>
       ) : (
         <div className="space-y-14">
           {unlockedChapters.map((c, i) => (

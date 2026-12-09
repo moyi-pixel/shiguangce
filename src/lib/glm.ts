@@ -33,7 +33,8 @@ function orderKeys(preferredSlot = 0): string[] {
 export async function glmChat(
   messages: { role: string; content: string }[],
   timeoutMs = 8500,
-  preferredSlot = 0
+  preferredSlot = 0,
+  maxTokens = 4096
 ): Promise<string | null> {
   const keys = orderKeys(preferredSlot);
   if (keys.length === 0) return null;
@@ -53,7 +54,7 @@ export async function glmChat(
           model: process.env.GLM_MODEL || "glm-4-flash",
           messages,
           temperature: 0.8,
-          max_tokens: 4096,
+          max_tokens: maxTokens,
         }),
       });
       if (!res.ok) {
