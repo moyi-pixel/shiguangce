@@ -198,3 +198,10 @@ body {
     page-break-inside: avoid;
   }
 }
+
+@media (max-width: 639px) {
+  .swiper-button-prev,
+  .swiper-button-next {
+    display: none !important;
+  }
+}
