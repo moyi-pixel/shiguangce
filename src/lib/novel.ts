@@ -1,4 +1,4 @@
-import { glmChat, glmChatStream } from "@/lib/glm";
+import { getGlmKeys, glmChat, glmChatStream } from "@/lib/glm";
 import { AlbumContent } from "@/lib/questions";
 
 export interface NovelChapter {
@@ -174,9 +174,116 @@ export function extractPartialNovel(raw: string): NovelContent | null {
   };
 }
 
+function buildChapter1Messages(album: AlbumContent) {
+  const half = Math.max(2, Math.ceil(album.scenes.length / 2));
+  const material = album.scenes
+    .slice(0, half)
+    .map((s, i) => `${i + 1}. ${s.month}《${s.title}》：${s.text}`)
+    .join("\n");
+  return [
+    {
+      role: "system",
+      content: `你是「周年拾光册」的签约作者，擅长把真实年度片段写成第二人称（"你"）长篇质感小说。
+请写【书名、导语、第一章完整正文（650~800字，用\\n\\n分段）】，以及第3、4章的悬念章名（只给标题，无需正文）。
+只输出纯 JSON，不要代码块：
+{"title":"≤14字书名","hook":"≤45字导语","chapters":[{"title":"第一章标题","text":"650~800字正文"},{"title":"第三章悬念标题","text":""},{"title":"第四章悬念标题","text":""}]}`,
+    },
+    {
+      role: "user",
+      content: `年度主题《${album.title}》（年度人格：${album.tag.name} ${album.tag.emoji}，${album.tag.blurb}），前半段经历：\n${material}\n\n请写出有画面与对话的第一章开篇。`,
+    },
+  ];
+}
+
+function buildChapter2Messages(album: AlbumContent) {
+  const half = Math.max(2, Math.ceil(album.scenes.length / 2));
+  const material = album.scenes
+    .slice(half - 1)
+    .map((s, i) => `${i + 1}. ${s.month}《${s.title}》：${s.text}`)
+    .join("\n");
+  return [
+    {
+      role: "system",
+      content: `你是「周年拾光册」的签约作者，擅长把真实年度片段写成第二人称（"你"）长篇质感小说。
+请直接写【第二章完整正文（650~800字，用\\n\\n分段）】，承接年度中后段的转折与高光，并在结尾留一个强烈的剧情悬念钩子。
+只输出纯 JSON，不要代码块：
+{"title":"第二章标题","text":"650~800字正文"}`,
+    },
+    {
+      role: "user",
+      content: `年度主题《${album.title}》（年度人格：${album.tag.name} ${album.tag.emoji}），中后段经历：\n${material}\n\n请写出有情绪张力与转折的第二章。`,
+    },
+  ];
+}
+
+function parseSingleChapter(raw: string): NovelChapter | null {
+  const m = raw.match(/\{[\s\S]*\}/);
+  if (!m) return null;
+  try {
+    const obj = JSON.parse(m[0]) as Record<string, unknown>;
+    const text = String(obj.text ?? "");
+    if (text.length < 50) return null;
+    return {
+      title: String(obj.title ?? "第二章 · 转折与微光").slice(0, 24),
+      text,
+    };
+  } catch {
+    return null;
+  }
+}
+
+function mergeParallelNovel(
+  part1Raw: string | null,
+  part2Raw: string | null
+): NovelContent | null {
+  if (!part1Raw || !part2Raw) return null;
+  const m1 = part1Raw.match(/\{[\s\S]*\}/);
+  const ch2 = parseSingleChapter(part2Raw);
+  if (!m1 || !ch2) return null;
+  try {
+    const obj1 = JSON.parse(m1[0]) as {
+      title?: string;
+      hook?: string;
+      chapters?: NovelChapter[];
+    };
+    const chs1 = Array.isArray(obj1.chapters) ? obj1.chapters : [];
+    const ch1 = chs1[0];
+    if (!ch1 || !ch1.text || ch1.text.length < 50) return null;
+    const ch3Title = chs1[1]?.title || "第三章 · 夜色之后的微光";
+    const ch4Title = chs1[2]?.title || "第四章 · 写给明年的序曲";
+    return {
+      v: 3,
+      title: String(obj1.title ?? "你的一年").slice(0, 20),
+      hook: String(obj1.hook ?? "").slice(0, 60),
+      chapters: [
+        { title: String(ch1.title).slice(0, 24), text: String(ch1.text) },
+        ch2,
+        { title: String(ch3Title).slice(0, 24), text: "" },
+        { title: String(ch4Title).slice(0, 24), text: "" },
+      ],
+    };
+  } catch {
+    return null;
+  }
+}
+
 export async function generateNovel(
   album: AlbumContent
 ): Promise<{ novel: NovelContent; source: "glm" | "mock" }> {
+  const keys = getGlmKeys();
+  if (keys.length >= 2) {
+    try {
+      const [r1, r2] = await Promise.all([
+        glmChat(buildChapter1Messages(album), 25000, 0, 1500),
+        glmChat(buildChapter2Messages(album), 25000, 1, 1400),
+      ]);
+      const merged = mergeParallelNovel(r1, r2);
+      if (merged) return { novel: merged, source: "glm" };
+    } catch (err) {
+      console.warn("双 Key 并发生成小说失败，回退单路:", err);
+    }
+  }
+
   try {
     const raw = await glmChat(buildNovelMessages(album), 35000, 1);
     if (raw) {
@@ -193,6 +300,46 @@ export async function generateNovelStream(
   album: AlbumContent,
   onProgress: (partial: NovelContent) => void
 ): Promise<{ novel: NovelContent; source: "glm" | "mock" }> {
+  const keys = getGlmKeys();
+  if (keys.length >= 2) {
+    try {
+      let lastEmit = 0;
+      let ch2Cache: NovelChapter | null = null;
+      const ch2Promise = glmChat(buildChapter2Messages(album), 25000, 1, 1400)
+        .then((raw) => {
+          if (raw) ch2Cache = parseSingleChapter(raw);
+          return raw;
+        })
+        .catch(() => null);
+
+      const raw1 = await glmChatStream(
+        buildChapter1Messages(album),
+        (_delta, fullText) => {
+          const now = Date.now();
+          if (now - lastEmit < 90) return;
+          const partial = extractPartialNovel(fullText);
+          if (partial) {
+            lastEmit = now;
+            const streamChapters = partial.chapters.slice(0, 1);
+            if (ch2Cache) streamChapters.push(ch2Cache);
+            onProgress({
+              ...partial,
+              chapters: streamChapters,
+            });
+          }
+        },
+        28000,
+        0
+      );
+
+      const raw2 = await ch2Promise;
+      const merged = mergeParallelNovel(raw1, raw2);
+      if (merged) return { novel: merged, source: "glm" };
+    } catch (err) {
+      console.warn("双 Key 并发流式小说失败，回退单路:", err);
+    }
+  }
+
   try {
     let lastEmit = 0;
     const raw = await glmChatStream(

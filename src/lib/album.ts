@@ -1,4 +1,4 @@
-import { glmChat } from "@/lib/glm";
+import { getGlmKeys, glmChat } from "@/lib/glm";
 import {
   AlbumContent,
   INTERVIEW_QUESTIONS,
@@ -52,13 +52,13 @@ export const MOCK_ALBUM: AlbumContent = {
 
 const SYSTEM_PROMPT = `你是「周年拾光册」的叙事编辑，负责把普通用户关于过去一年的回答，写成温柔、克制、有画面感的回忆册文案。规则：
 - 全程用第二人称"你"称呼用户
-- 每段 text ≤45字，凝练有画面感，写具体的小事和瞬间
+- 每段 text ≤60字，不堆形容词，写具体的小事和瞬间
 - 人格标签必须从给定的12个里选最贴切的一个，不许自创
 - 只输出 JSON，不要输出任何解释或代码块标记
 
 JSON 格式：
-{"title":"≤12字总标题","subtitle":"≤16字副标题","scenes":[{"month":"几月","title":"≤10字","text":"≤45字"}],"curve":[每个scene对应1~10情绪值],"tag":{"name":"标签名","emoji":"一个表情","blurb":"≤30字标签注解"}}
-scenes 固定取 5 个，覆盖用户回答里最有画面的时刻，情绪要有起伏。
+{"title":"≤12字总标题","subtitle":"≤16字副标题","scenes":[{"month":"几月","title":"≤10字","text":"≤60字"}],"curve":[每个scene对应1~10情绪值],"tag":{"name":"标签名","emoji":"一个表情","blurb":"≤30字标签注解"}}
+scenes 取 5~6 个，覆盖用户回答里最有画面的时刻，情绪要有起伏。
 
 可选标签：${TAG_PRESETS.join("、")}`;
 
@@ -75,39 +75,99 @@ function buildMessages(answers: string[]) {
   ];
 }
 
+function buildHalfMessages(answers: string[], part: "first" | "second") {
+  if (part === "first") {
+    const slice = answers.slice(0, 3);
+    const numbered = slice
+      .map((a, i) => `${i + 1}. 问：${INTERVIEW_QUESTIONS[i]}\n   答：${a || "（略）"}`)
+      .join("\n");
+    return [
+      {
+        role: "system",
+        content: `你是「周年拾光册」的叙事编辑，负责写相册的【前 3 个场景】与总标题/标签。全程第二人称"你"，每段 text ≤60字，写具体瞬间。标签必须从以下12个里选：${TAG_PRESETS.join("、")}。只输出纯 JSON：
+{"title":"≤12字总标题","subtitle":"≤16字副标题","scenes":[{"month":"1~6月","title":"≤10字","text":"≤60字"}],"curve":[3个1~10数字],"tag":{"name":"标签名","emoji":"一个表情","blurb":"≤30字标签注解"}}`,
+      },
+      {
+        role: "user",
+        content: `请根据前半段回答生成前 3 个场景（年度关键词参考：${answers[5] || "微光"}）：\n${numbered}`,
+      },
+    ];
+  }
+
+  const slice = answers.slice(3);
+  const numbered = slice
+    .map(
+      (a, i) =>
+        `${i + 4}. 问：${INTERVIEW_QUESTIONS[i + 3] ?? "补充"}\n   答：${a || "（略）"}`
+    )
+    .join("\n");
+  return [
+    {
+      role: "system",
+      content: `你是「周年拾光册」的叙事编辑，负责写相册的【后 3 个场景】（7~12月，承接陪伴、成长与年度总结）。全程第二人称"你"，每段 text ≤60字，写具体瞬间。只输出纯 JSON：
+{"scenes":[{"month":"7~12月","title":"≤10字","text":"≤60字"}],"curve":[3个1~10数字]}`,
+    },
+    {
+      role: "user",
+      content: `请根据后半段回答生成后 3 个场景：\n${numbered}`,
+    },
+  ];
+}
+
+function parseScenesAndCurve(
+  obj: Record<string, unknown>,
+  maxCount = 7
+): { scenes: Scene[]; curve: number[] } {
+  const scenes: Scene[] = Array.isArray(obj.scenes)
+    ? obj.scenes
+        .slice(0, maxCount)
+        .map((s: Record<string, unknown>) => ({
+          month: String(s.month ?? ""),
+          title: String(s.title ?? ""),
+          text: String(s.text ?? ""),
+        }))
+        .filter((s: Scene) => s.text)
+    : [];
+  const curve: number[] = Array.isArray(obj.curve)
+    ? scenes.map((_, i) => {
+        const n = Number((obj.curve as unknown[])[i]);
+        return Number.isFinite(n) ? Math.max(1, Math.min(10, n)) : 5;
+      })
+    : scenes.map(() => 5);
+  return { scenes, curve };
+}
+
 function parseAlbum(raw: string): AlbumContent | null {
   const m = raw.match(/\{[\s\S]*\}/);
   if (!m) return null;
   try {
-    const obj = JSON.parse(m[0]);
-    const scenes: Scene[] = Array.isArray(obj.scenes)
-      ? obj.scenes
-          .slice(0, 7)
-          .map((s: Record<string, unknown>) => ({
-            month: String(s.month ?? ""),
-            title: String(s.title ?? ""),
-            text: String(s.text ?? ""),
-          }))
-          .filter((s: Scene) => s.text)
-      : [];
-    if (scenes.length < 3 || !obj.tag?.name) return null;
-    const curve: number[] = Array.isArray(obj.curve)
-      ? scenes.map((_, i) => {
-          const n = Number(obj.curve[i]);
-          return Number.isFinite(n) ? Math.max(1, Math.min(10, n)) : 5;
-        })
-      : scenes.map(() => 5);
+    const obj = JSON.parse(m[0]) as Record<string, unknown>;
+    const { scenes, curve } = parseScenesAndCurve(obj);
+    const tag = obj.tag as Record<string, unknown> | undefined;
+    if (scenes.length < 3 || !tag?.name) return null;
     return {
       title: String(obj.title ?? "我的周年拾光册").slice(0, 16),
       subtitle: String(obj.subtitle ?? "").slice(0, 24),
       scenes,
       curve,
       tag: {
-        name: String(obj.tag.name),
-        emoji: String(obj.tag.emoji ?? "✨").slice(0, 4),
-        blurb: String(obj.tag.blurb ?? "").slice(0, 40),
+        name: String(tag.name),
+        emoji: String(tag.emoji ?? "✨").slice(0, 4),
+        blurb: String(tag.blurb ?? "").slice(0, 40),
       },
     };
+  } catch {
+    return null;
+  }
+}
+
+function parseHalfScenes(raw: string): { scenes: Scene[]; curve: number[] } | null {
+  const m = raw.match(/\{[\s\S]*\}/);
+  if (!m) return null;
+  try {
+    const obj = JSON.parse(m[0]) as Record<string, unknown>;
+    const parsed = parseScenesAndCurve(obj, 4);
+    return parsed.scenes.length >= 2 ? parsed : null;
   } catch {
     return null;
   }
@@ -116,8 +176,42 @@ function parseAlbum(raw: string): AlbumContent | null {
 export async function generateAlbum(
   answers: string[]
 ): Promise<{ content: AlbumContent; source: "glm" | "mock" }> {
+  const keys = getGlmKeys();
+
+  // 双 Key 并发拆任务：Key 1 写前 3 场景+标题标签，Key 2 写后 3 场景
+  if (keys.length >= 2 && answers.length >= 4) {
+    try {
+      const [resA, resB] = await Promise.allSettled([
+        glmChat(buildHalfMessages(answers, "first"), 20000, 0, 800),
+        glmChat(buildHalfMessages(answers, "second"), 20000, 1, 700),
+      ]);
+      const partA =
+        resA.status === "fulfilled" && resA.value ? parseAlbum(resA.value) : null;
+      const partB =
+        resB.status === "fulfilled" && resB.value
+          ? parseHalfScenes(resB.value)
+          : null;
+
+      if (partA && partB) {
+        return {
+          content: {
+            ...partA,
+            scenes: [...partA.scenes, ...partB.scenes],
+            curve: [...partA.curve, ...partB.curve],
+          },
+          source: "glm",
+        };
+      }
+      if (partA) {
+        return { content: partA, source: "glm" };
+      }
+    } catch (err) {
+      console.warn("双 Key 并发生成相册失败，回退单路/演示:", err);
+    }
+  }
+
   try {
-    const raw = await glmChat(buildMessages(answers), 25000, 0, 900);
+    const raw = await glmChat(buildMessages(answers), 25000, 0, 1200);
     if (raw) {
       const parsed = parseAlbum(raw);
       if (parsed) return { content: parsed, source: "glm" };
