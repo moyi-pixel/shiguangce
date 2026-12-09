@@ -207,13 +207,13 @@ export async function ensureDemoAlbum(
     await sql`
       INSERT INTO albums (id, answers, content, style, paid)
       VALUES (${id}, '[]', ${content}, ${style}, 0)
-      ON CONFLICT(id) DO NOTHING
+      ON CONFLICT(id) DO UPDATE SET content = EXCLUDED.content, style = EXCLUDED.style
     `;
     return;
   }
   getSqlite()
     .prepare(
-      "INSERT INTO albums (id, answers, content, style, paid) VALUES (?, '[]', ?, ?, 0) ON CONFLICT(id) DO NOTHING"
+      "INSERT INTO albums (id, answers, content, style, paid) VALUES (?, '[]', ?, ?, 0) ON CONFLICT(id) DO UPDATE SET content = excluded.content, style = excluded.style"
     )
     .run(id, content, style);
 }
