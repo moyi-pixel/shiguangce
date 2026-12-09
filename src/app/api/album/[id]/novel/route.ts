@@ -4,6 +4,7 @@ import { AlbumContent } from "@/lib/questions";
 import {
   completeNovelRest,
   generateNovel,
+  generateNovelStream,
   MOCK_NOVEL,
   NovelContent,
 } from "@/lib/novel";
@@ -13,8 +14,17 @@ export const maxDuration = 60;
 /** 黄金前两章免费试读，第 3 章起付费解锁 */
 const FREE_CHAPTERS = 2;
 
+function trimUnpaidChapters(novel: NovelContent, paid: boolean) {
+  return {
+    ...novel,
+    chapters: novel.chapters.map((c, i) =>
+      paid || i < FREE_CHAPTERS ? c : { title: c.title, text: null }
+    ),
+  };
+}
+
 export async function GET(
-  _req: NextRequest,
+  req: NextRequest,
   { params }: { params: Promise<{ id: string }> }
 ) {
   const { id } = await params;
@@ -25,14 +35,75 @@ export async function GET(
 
   const paid = !!row.paid;
   const albumContent = JSON.parse(row.content) as AlbumContent;
-
-  let novel: NovelContent;
-  let source: "glm" | "mock" | "cache";
   const cachedNovel = row.novel ? (JSON.parse(row.novel) as NovelContent) : null;
   const isMockCache =
     !!cachedNovel &&
     cachedNovel.title === MOCK_NOVEL.title &&
     cachedNovel.hook === MOCK_NOVEL.hook;
+
+  const hasValidCache =
+    id === "demo-2026" || (!!cachedNovel && cachedNovel.v === 3 && !isMockCache);
+  const wantStream = req.nextUrl.searchParams.get("stream") === "1";
+
+  if (wantStream && !hasValidCache) {
+    const encoder = new TextEncoder();
+    const stream = new ReadableStream({
+      async start(controller) {
+        const send = (payload: unknown) => {
+          controller.enqueue(
+            encoder.encode(`data: ${JSON.stringify(payload)}\n\n`)
+          );
+        };
+        try {
+          const result = await generateNovelStream(albumContent, (partial) => {
+            send({
+              type: "delta",
+              novel: trimUnpaidChapters(partial, paid),
+              paid,
+              freeChapters: FREE_CHAPTERS,
+            });
+          });
+          let finalNovel = result.novel;
+          const source = result.source;
+          if (source === "glm") {
+            await saveAlbumNovel(id, JSON.stringify(finalNovel));
+          }
+          if (
+            paid &&
+            finalNovel.chapters.some((c, i) => i >= FREE_CHAPTERS && !c.text)
+          ) {
+            finalNovel = await completeNovelRest(albumContent, finalNovel);
+            await saveAlbumNovel(id, JSON.stringify(finalNovel));
+          }
+          send({
+            type: "done",
+            novel: trimUnpaidChapters(finalNovel, paid),
+            source,
+            paid,
+            freeChapters: FREE_CHAPTERS,
+          });
+        } catch (err) {
+          send({
+            type: "error",
+            error: err instanceof Error ? err.message : "生成失败",
+          });
+        } finally {
+          controller.close();
+        }
+      },
+    });
+
+    return new Response(stream, {
+      headers: {
+        "Content-Type": "text/event-stream; charset=utf-8",
+        "Cache-Control": "no-store, no-transform",
+        Connection: "keep-alive",
+      },
+    });
+  }
+
+  let novel: NovelContent;
+  let source: "glm" | "mock" | "cache";
 
   if (id === "demo-2026") {
     novel = MOCK_NOVEL;
@@ -58,18 +129,26 @@ export async function GET(
     }
   }
 
-  // 未支付：开放前两章，第 3 章起正文服务端裁剪
-  const chapters = novel.chapters.map((c, i) =>
-    paid || i < FREE_CHAPTERS ? c : { title: c.title, text: null }
-  );
+  const payload = {
+    novel: trimUnpaidChapters(novel, paid),
+    source,
+    paid,
+    freeChapters: FREE_CHAPTERS,
+  };
 
-  return NextResponse.json(
-    {
-      novel: { ...novel, chapters },
-      source,
-      paid,
-      freeChapters: FREE_CHAPTERS,
-    },
-    { headers: { "Cache-Control": "no-store" } }
-  );
+  if (wantStream) {
+    return new Response(
+      `data: ${JSON.stringify({ type: "done", ...payload })}\n\n`,
+      {
+        headers: {
+          "Content-Type": "text/event-stream; charset=utf-8",
+          "Cache-Control": "no-store, no-transform",
+        },
+      }
+    );
+  }
+
+  return NextResponse.json(payload, {
+    headers: { "Cache-Control": "no-store" },
+  });
 }

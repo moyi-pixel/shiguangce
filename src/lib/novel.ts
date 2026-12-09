@@ -1,4 +1,4 @@
-import { glmChat } from "@/lib/glm";
+import { glmChat, glmChatStream } from "@/lib/glm";
 import { AlbumContent } from "@/lib/questions";
 
 export interface NovelChapter {
@@ -86,17 +86,128 @@ function parseNovel(raw: string): NovelContent | null {
   }
 }
 
+/** 从尚未闭合的流式 JSON 字符串中提取已生成的书名、导语与章节正文 */
+export function extractPartialNovel(raw: string): NovelContent | null {
+  const start = raw.indexOf("{");
+  if (start === -1) return null;
+  const s = raw.slice(start);
+
+  const readJsonStringAt = (quoteIdx: number): { value: string; end: number } => {
+    let out = "";
+    let i = quoteIdx + 1;
+    while (i < s.length) {
+      const ch = s[i];
+      if (ch === "\\") {
+        if (i + 1 >= s.length) break;
+        const next = s[i + 1];
+        if (next === "n") out += "\n";
+        else if (next === "r") out += "\r";
+        else if (next === "t") out += "\t";
+        else out += next;
+        i += 2;
+      } else if (ch === '"') {
+        return { value: out, end: i + 1 };
+      } else {
+        out += ch;
+        i += 1;
+      }
+    }
+    return { value: out, end: s.length };
+  };
+
+  const extractTopField = (key: string): string => {
+    const re = new RegExp(`"${key}"\\s*:\\s*"`);
+    const m = re.exec(s);
+    if (!m) return "";
+    return readJsonStringAt(m.index + m[0].length - 1).value;
+  };
+
+  const title = extractTopField("title").slice(0, 20);
+  const hook = extractTopField("hook").slice(0, 60);
+
+  const chapters: NovelChapter[] = [];
+  const chMatch = /"chapters"\s*:\s*\[/.exec(s);
+  if (chMatch) {
+    let pos = chMatch.index + chMatch[0].length;
+    while (pos < s.length && chapters.length < 8) {
+      const objStart = s.indexOf("{", pos);
+      if (objStart === -1) break;
+      let curTitle = "";
+      let curText = "";
+      const slice = s.slice(objStart);
+      const tMatch = /"title"\s*:\s*"/.exec(slice);
+      if (tMatch) {
+        const res = readJsonStringAt(objStart + tMatch.index + tMatch[0].length - 1);
+        curTitle = res.value.slice(0, 24);
+        pos = res.end;
+      } else {
+        break;
+      }
+      const xMatch = /"text"\s*:\s*"/.exec(s.slice(pos));
+      if (xMatch) {
+        const res = readJsonStringAt(pos + xMatch.index + xMatch[0].length - 1);
+        curText = res.value;
+        pos = res.end;
+      }
+      if (curTitle || curText) {
+        chapters.push({ title: curTitle || `第${chapters.length + 1}章`, text: curText });
+      }
+      const nextBrace = s.indexOf("}", pos);
+      if (nextBrace === -1) break;
+      pos = nextBrace + 1;
+    }
+  }
+
+  if (!title && !hook && chapters.length === 0) return null;
+  return {
+    v: 3,
+    title: title || "你的一年",
+    hook,
+    chapters,
+  };
+}
+
 export async function generateNovel(
   album: AlbumContent
 ): Promise<{ novel: NovelContent; source: "glm" | "mock" }> {
   try {
-    const raw = await glmChat(buildNovelMessages(album), 35000);
+    const raw = await glmChat(buildNovelMessages(album), 35000, 1);
     if (raw) {
       const parsed = parseNovel(raw);
       if (parsed) return { novel: parsed, source: "glm" };
     }
   } catch (err) {
     console.warn("GLM 小说生成超时或失败，回退预置小说:", err);
+  }
+  return { novel: MOCK_NOVEL, source: "mock" };
+}
+
+export async function generateNovelStream(
+  album: AlbumContent,
+  onProgress: (partial: NovelContent) => void
+): Promise<{ novel: NovelContent; source: "glm" | "mock" }> {
+  try {
+    let lastEmit = 0;
+    const raw = await glmChatStream(
+      buildNovelMessages(album),
+      (_delta, fullText) => {
+        const now = Date.now();
+        if (now - lastEmit < 90) return;
+        const partial = extractPartialNovel(fullText);
+        if (partial) {
+          lastEmit = now;
+          onProgress(partial);
+        }
+      },
+      35000,
+      1
+    );
+    if (raw) {
+      const parsed = parseNovel(raw);
+      if (parsed) return { novel: parsed, source: "glm" };
+    }
+  } catch (err) {
+    console.warn("GLM 流式小说生成超时或失败，回退预置小说:", err);
   }
   return { novel: MOCK_NOVEL, source: "mock" };
 }

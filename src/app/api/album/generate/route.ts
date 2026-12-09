@@ -23,6 +23,9 @@ export async function POST(req: NextRequest) {
     const answers = body.answers.map((a) =>
       typeof a === "string" ? a.slice(0, 800) : ""
     );
+    if (answers.every((a) => !a.trim())) {
+      return NextResponse.json({ error: "请先回答访谈问题再生成" }, { status: 400 });
+    }
     const theme = getAlbumTheme(typeof body.style === "string" ? body.style : null);
 
     const { content, source } = await generateAlbum(answers);

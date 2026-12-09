@@ -14,6 +14,15 @@ const GENERATING_STAGES = [
   "正在为你装订专属拾光册…",
 ];
 
+const SAMPLE_ANSWERS: string[] = [
+  "3月18日凌晨五点，新版本顺利上线，我独自登上杭州北高峰看到西湖日出。",
+  "感谢妈妈五月寄来新炒的龙井和手工鞋垫，还有深夜一直陪我改稿的朋友。",
+  "7月23日暴雨夜需求被推翻，我拎着电脑在未来科技城路灯下发呆到十一点半。",
+  "每晚睡前泡一壶热茶、在牛皮纸本子上写三行复盘，陪我走过一整年。",
+  "年初立的三个目标完成了两个，想对年初的自己说：别急，慢慢走也算数。",
+  "向光而行。",
+];
+
 export default function InterviewPage() {
   const router = useRouter();
   const [step, setStep] = useState(0);
@@ -48,14 +57,11 @@ export default function InterviewPage() {
     setSubmitting(true);
     setError(null);
     try {
-      const [res] = await Promise.all([
-        fetch("/api/album/generate", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ answers, style }),
-        }),
-        new Promise((resolve) => setTimeout(resolve, 4000)),
-      ]);
+      const res = await fetch("/api/album/generate", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ answers, style }),
+      });
       const data = await res.json();
       if (!res.ok) throw new Error(data.error ?? "生成失败");
       router.push(`/album/${data.albumId}`);
@@ -210,9 +216,19 @@ export default function InterviewPage() {
             onChange={(e) => setAnswer(e.target.value)}
             rows={4}
             autoFocus
-            placeholder="想到什么写什么，细节越多，拾光册越动人（本题也可直接跳过）"
+            placeholder="请写下这一年的真实细节（时间、地点或小事），AI 会据此生成专属故事…"
             className="w-full resize-none rounded-2xl border border-white/15 bg-slate-950/60 p-4 text-base text-white outline-none placeholder:text-slate-400 focus:border-amber-400"
           />
+          <div className="flex items-center justify-between text-xs text-slate-400">
+            <span>本题为必填项</span>
+            <button
+              type="button"
+              onClick={() => setAnswer(SAMPLE_ANSWERS[step] ?? "")}
+              className="text-amber-300/80 transition hover:text-amber-200"
+            >
+              填入示例灵感
+            </button>
+          </div>
         </div>
 
         <div className="flex items-center justify-between">
@@ -225,9 +241,10 @@ export default function InterviewPage() {
           </button>
           <button
             onClick={() => setStep((s) => s + 1)}
-            className="h-11 min-w-[7rem] rounded-full bg-gradient-to-r from-orange-500 to-amber-500 px-5 text-sm font-semibold text-white shadow-md shadow-orange-500/20 transition hover:brightness-110"
+            disabled={!answers[step].trim()}
+            className="h-11 min-w-[7rem] rounded-full bg-gradient-to-r from-orange-500 to-amber-500 px-5 text-sm font-semibold text-white shadow-md shadow-orange-500/20 transition hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-40"
           >
-            {answers[step] ? "下一题" : "跳过"}
+            {step === total - 1 ? "完成作答" : "下一题"}
           </button>
         </div>
       </main>

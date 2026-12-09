@@ -26,29 +26,76 @@ export function NovelChapters({
   const [novel, setNovel] = useState<ApiNovel | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
-  const [readMode, setReadMode] = useState<"scroll" | "flip">("scroll");
+  const [streaming, setStreaming] = useState(false);
+  const [readMode, setReadMode] = useState<"scroll" | "flip">("flip");
 
   const load = useCallback(async () => {
     setLoading(true);
+    setStreaming(false);
     setError(null);
     try {
-      const [res] = await Promise.all([
-        fetch(`/api/album/${albumId}/novel`, {
-          cache: "no-store",
-        }),
-        new Promise((resolve) => setTimeout(resolve, 4000)),
-      ]);
-      const raw = await res.text();
-      let d: { novel?: ApiNovel; error?: string } = {};
-      try {
-        d = JSON.parse(raw);
-      } catch {
-        throw new Error("服务响应超时，请点击重试");
+      const res = await fetch(`/api/album/${albumId}/novel?stream=1`, {
+        cache: "no-store",
+      });
+      if (!res.ok) {
+        throw new Error("加载失败");
       }
-      if (!res.ok || !d.novel) throw new Error(d.error ?? "加载失败");
-      setNovel(d.novel);
+
+      const contentType = res.headers.get("content-type") ?? "";
+      if (contentType.includes("text/event-stream") && res.body) {
+        const reader = res.body.getReader();
+        const decoder = new TextDecoder();
+        let buffer = "";
+        let gotDone = false;
+
+        while (true) {
+          const { value, done } = await reader.read();
+          if (done) break;
+          buffer += decoder.decode(value, { stream: true });
+          const events = buffer.split("\n\n");
+          buffer = events.pop() ?? "";
+          for (const evt of events) {
+            const dataLine = evt
+              .split("\n")
+              .find((l) => l.startsWith("data:"));
+            if (!dataLine) continue;
+            const payload = JSON.parse(dataLine.slice(5).trim()) as {
+              type?: string;
+              novel?: ApiNovel;
+              error?: string;
+            };
+            if (payload.type === "delta" && payload.novel) {
+              setNovel(payload.novel);
+              setLoading(false);
+              setStreaming(true);
+            } else if (payload.type === "done" && payload.novel) {
+              setNovel(payload.novel);
+              setLoading(false);
+              setStreaming(false);
+              gotDone = true;
+            } else if (payload.type === "error") {
+              throw new Error(payload.error ?? "生成失败");
+            }
+          }
+        }
+        if (!gotDone) {
+          setStreaming(false);
+          setLoading(false);
+        }
+      } else {
+        const raw = await res.text();
+        let d: { novel?: ApiNovel; error?: string } = {};
+        try {
+          d = JSON.parse(raw);
+        } catch {
+          throw new Error("服务响应超时，请点击重试");
+        }
+        if (!d.novel) throw new Error(d.error ?? "加载失败");
+        setNovel(d.novel);
+      }
     } catch (err) {
       setError(err instanceof Error ? err.message : String(err));
+      setStreaming(false);
     } finally {
       setLoading(false);
     }
@@ -105,17 +152,6 @@ export function NovelChapters({
           <div className="inline-flex rounded-full border border-white/15 bg-black/35 p-1">
             <button
               type="button"
-              onClick={() => setReadMode("scroll")}
-              className={`rounded-full px-4 py-1.5 text-xs font-medium transition ${
-                readMode === "scroll"
-                  ? "bg-gradient-to-r from-orange-500 to-amber-500 text-white shadow-sm"
-                  : "text-zinc-300 hover:text-white"
-              }`}
-            >
-              滚动阅读
-            </button>
-            <button
-              type="button"
               onClick={() => setReadMode("flip")}
               className={`rounded-full px-4 py-1.5 text-xs font-medium transition ${
                 readMode === "flip"
@@ -125,11 +161,28 @@ export function NovelChapters({
             >
               翻书模式
             </button>
+            <button
+              type="button"
+              onClick={() => setReadMode("scroll")}
+              className={`rounded-full px-4 py-1.5 text-xs font-medium transition ${
+                readMode === "scroll"
+                  ? "bg-gradient-to-r from-orange-500 to-amber-500 text-white shadow-sm"
+                  : "text-zinc-300 hover:text-white"
+              }`}
+            >
+              滚动阅读
+            </button>
           </div>
+          {streaming && (
+            <p className="mt-3 inline-flex items-center gap-2 rounded-full border border-amber-300/30 bg-amber-500/10 px-3.5 py-1 text-xs text-amber-200">
+              <span className="h-2 w-2 animate-pulse rounded-full bg-amber-400" />
+              AI 正在实时落笔，写完后自动装订为双页翻书…
+            </p>
+          )}
         </div>
       </div>
 
-      {readMode === "flip" ? (
+      {readMode === "flip" && !streaming ? (
         <BookFlipReader
           title={novel.title}
           hook={novel.hook}
@@ -148,9 +201,14 @@ export function NovelChapters({
                 </h3>
               </div>
               <div className="space-y-5 text-[16px] leading-8 text-zinc-100/90 drop-shadow-[0_1px_2px_rgba(0,0,0,0.6)]">
-                {(c.text ?? "").split(/\n{2,}/).map((para, idx) => (
+                {(c.text ?? "").split(/\n{2,}/).map((para, idx, arr) => (
                   <p key={idx} className="indent-8">
                     {para.trim()}
+                    {streaming &&
+                      i === unlockedChapters.length - 1 &&
+                      idx === arr.length - 1 && (
+                        <span className="ml-1 inline-block h-4 w-1.5 animate-pulse bg-amber-300 align-middle" />
+                      )}
                   </p>
                 ))}
               </div>
