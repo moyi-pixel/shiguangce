@@ -12,7 +12,7 @@ export default function ExportAlbumButton() {
         <span>导出纪念册 PDF / 打印保存</span>
       </button>
       <p className="text-[11px] text-zinc-400">
-        点击后在弹窗中选择「另存为 PDF」，即可保存无水印珍藏版
+        点击后在打印弹窗中选择「另存为 PDF」即可保存整本拾光册
       </p>
     </div>
   );
