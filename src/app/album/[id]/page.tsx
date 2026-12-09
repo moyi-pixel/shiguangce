@@ -18,6 +18,7 @@ import { StarfieldParticles } from "@/components/StarfieldParticles";
 import { AlbumInteractiveView } from "@/components/AlbumInteractiveView";
 import { EmotionCurveChart } from "@/components/EmotionCurveChart";
 import { TitleFireworks } from "@/components/TitleFireworks";
+import { StreamingAlbumView } from "@/components/StreamingAlbumView";
 
 // 每本拾光册按请求实时读库，不做静态预渲染
 export const instant = false;
@@ -121,13 +122,14 @@ export default async function AlbumPage({
   const content =
     id === "demo-2026"
       ? MOCK_ALBUM
-      : (JSON.parse(row!.content!) as AlbumContent);
+      : (JSON.parse(row!.content!) as AlbumContent & { pending?: boolean });
+  const isPending = Boolean((content as { pending?: boolean }).pending) && id !== "demo-2026";
   const theme = getAlbumTheme(row?.style ?? "night");
 
   const heroId = resolveSceneId(theme.heroScene, "night-hills");
   const finaleId = resolveSceneId(theme.finaleScene, "fireworks");
   const availablePool = resolveAvailableScenes(theme.scenePool);
-  const sceneIds = pickSceneIds(content.curve, heroId, availablePool);
+  const sceneIds = isPending ? [] : pickSceneIds(content.curve, heroId, availablePool);
   const heroArt = getSceneArt(heroId);
   const finaleArt = getSceneArt(finaleId);
 
@@ -173,6 +175,19 @@ export default async function AlbumPage({
             : "border-white/80 bg-[#F4EFE4]/92"
         }`}
       >
+        {isPending ? (
+          <StreamingAlbumView
+            albumId={id}
+            initialContent={content}
+            themeName={theme.name}
+            isDarkCanvas={theme.isDarkCanvas}
+            frameClass={theme.frameClass}
+            accentTextClass={theme.accentTextClass}
+            heroImageUrl={`/scenes/${heroId}.webp`}
+            scenePool={availablePool}
+          />
+        ) : (
+          <>
         {/* 开场大明信片封面（兜底夜空渐变，杜绝纯黑块） */}
         <header
           className={`relative rounded-xl p-2.5 shadow-[0_12px_32px_rgba(24,20,14,0.14)] sm:p-3.5 ${
@@ -285,6 +300,8 @@ export default async function AlbumPage({
             ← 回到首页
           </Link>
         </footer>
+          </>
+        )}
       </main>
     </div>
   );

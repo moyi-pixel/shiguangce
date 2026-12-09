@@ -60,7 +60,7 @@ export default function InterviewPage() {
       const res = await fetch("/api/album/generate", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ answers, style }),
+        body: JSON.stringify({ answers, style, instant: true }),
       });
       const data = await res.json();
       if (!res.ok) throw new Error(data.error ?? "生成失败");

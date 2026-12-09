@@ -12,6 +12,7 @@ export async function POST(req: NextRequest) {
     const body = (await req.json().catch(() => ({}))) as {
       answers?: unknown;
       style?: unknown;
+      instant?: unknown;
     };
     if (
       !Array.isArray(body.answers) ||
@@ -27,9 +28,36 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: "请先回答访谈问题再生成" }, { status: 400 });
     }
     const theme = getAlbumTheme(typeof body.style === "string" ? body.style : null);
+    const albumId = randomUUID();
+
+    if (body.instant === true) {
+      const pendingStub = {
+        pending: true,
+        title: "正在冲洗你的拾光册…",
+        subtitle: "AI 正在整理你的 6 段年度记忆",
+        scenes: [],
+        curve: [],
+        tag: {
+          name: "拾光者",
+          emoji: "✨",
+          blurb: "正在为你凝练年度关键词…",
+        },
+      };
+      await createAlbum({
+        id: albumId,
+        answers: JSON.stringify(answers),
+        content: JSON.stringify(pendingStub),
+        style: theme.id,
+      });
+      return NextResponse.json({
+        albumId,
+        pending: true,
+        style: theme.id,
+        content: pendingStub,
+      });
+    }
 
     const { content, source } = await generateAlbum(answers);
-    const albumId = randomUUID();
 
     await createAlbum({
       id: albumId,

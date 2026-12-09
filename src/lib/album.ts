@@ -1,4 +1,4 @@
-import { glmChat, hasParallelAiCapacity } from "@/lib/glm";
+import { glmChat, glmChatStream, hasParallelAiCapacity } from "@/lib/glm";
 import {
   AlbumContent,
   INTERVIEW_QUESTIONS,
@@ -171,6 +171,171 @@ function parseHalfScenes(raw: string): { scenes: Scene[]; curve: number[] } | nu
   } catch {
     return null;
   }
+}
+
+/** 从流式 JSON 片段中实时提取已生成的标题与场景卡片 */
+export function extractPartialAlbum(raw: string): AlbumContent | null {
+  const start = raw.indexOf("{");
+  if (start === -1) return null;
+  const s = raw.slice(start);
+
+  const readJsonStringAt = (quoteIdx: number): { value: string; end: number } => {
+    let out = "";
+    let i = quoteIdx + 1;
+    while (i < s.length) {
+      const ch = s[i];
+      if (ch === "\\") {
+        if (i + 1 >= s.length) break;
+        const next = s[i + 1];
+        if (next === "n") out += "\n";
+        else if (next === "r") out += "\r";
+        else if (next === "t") out += "\t";
+        else out += next;
+        i += 2;
+      } else if (ch === '"') {
+        return { value: out, end: i + 1 };
+      } else {
+        out += ch;
+        i += 1;
+      }
+    }
+    return { value: out, end: s.length };
+  };
+
+  const extractTop = (key: string): string => {
+    const m = new RegExp(`"${key}"\\s*:\\s*"`).exec(s);
+    if (!m) return "";
+    return readJsonStringAt(m.index + m[0].length - 1).value;
+  };
+
+  const title = extractTop("title").slice(0, 16);
+  const subtitle = extractTop("subtitle").slice(0, 24);
+
+  const scenes: Scene[] = [];
+  const scMatch = /"scenes"\s*:\s*\[/.exec(s);
+  if (scMatch) {
+    let pos = scMatch.index + scMatch[0].length;
+    while (pos < s.length && scenes.length < 7) {
+      const objStart = s.indexOf("{", pos);
+      if (objStart === -1) break;
+      const slice = s.slice(objStart);
+      const mMatch = /"month"\s*:\s*"/.exec(slice);
+      if (!mMatch) break;
+      const mRes = readJsonStringAt(objStart + mMatch.index + mMatch[0].length - 1);
+      pos = mRes.end;
+
+      let sTitle = "";
+      const tMatch = /"title"\s*:\s*"/.exec(s.slice(pos));
+      if (tMatch) {
+        const tRes = readJsonStringAt(pos + tMatch.index + tMatch[0].length - 1);
+        sTitle = tRes.value;
+        pos = tRes.end;
+      }
+
+      let sText = "";
+      const xMatch = /"text"\s*:\s*"/.exec(s.slice(pos));
+      if (xMatch) {
+        const xRes = readJsonStringAt(pos + xMatch.index + xMatch[0].length - 1);
+        sText = xRes.value;
+        pos = xRes.end;
+      }
+
+      if (mRes.value || sTitle || sText) {
+        scenes.push({ month: mRes.value, title: sTitle, text: sText });
+      }
+      const nextBrace = s.indexOf("}", pos);
+      if (nextBrace === -1) break;
+      pos = nextBrace + 1;
+    }
+  }
+
+  if (!title && !subtitle && scenes.length === 0) return null;
+  return {
+    title: title || "正在冲洗你的拾光册…",
+    subtitle: subtitle || "AI 正在整理你的年度记忆",
+    scenes,
+    curve: scenes.map(() => 6),
+    tag: {
+      name: "拾光者",
+      emoji: "✨",
+      blurb: "正在为你凝练年度关键词…",
+    },
+  };
+}
+
+export async function generateAlbumStream(
+  answers: string[],
+  onProgress: (partial: AlbumContent) => void
+): Promise<{ content: AlbumContent; source: "glm" | "mock" }> {
+  if (hasParallelAiCapacity() && answers.length >= 4) {
+    try {
+      let lastEmit = 0;
+      const partBRef: { current: { scenes: Scene[]; curve: number[] } | null } = {
+        current: null,
+      };
+
+      const partBPromise = glmChat(buildHalfMessages(answers, "second"), 20000, 1, 700)
+        .then((raw) => {
+          if (raw) partBRef.current = parseHalfScenes(raw);
+          return raw;
+        })
+        .catch(() => null);
+
+      const rawA = await glmChatStream(
+        buildHalfMessages(answers, "first"),
+        (_delta, fullText) => {
+          const now = Date.now();
+          if (now - lastEmit < 90) return;
+          const partial = extractPartialAlbum(fullText);
+          if (partial) {
+            lastEmit = now;
+            const partBCache = partBRef.current;
+            onProgress({
+              ...partial,
+              scenes: partBCache
+                ? [...partial.scenes, ...partBCache.scenes]
+                : partial.scenes,
+              curve: partBCache
+                ? [...partial.curve, ...partBCache.curve]
+                : partial.curve,
+            });
+          }
+        },
+        22000,
+        0
+      );
+
+      const partA = rawA ? parseAlbum(rawA) : null;
+      if (partA) {
+        // 先推一次前半已定稿 + 等待后半拼合
+        const partBCache = partBRef.current;
+        onProgress({
+          ...partA,
+          scenes: partBCache ? [...partA.scenes, ...partBCache.scenes] : partA.scenes,
+          curve: partBCache ? [...partA.curve, ...partBCache.curve] : partA.curve,
+        });
+      }
+
+      const rawB = await partBPromise;
+      const partB = rawB ? parseHalfScenes(rawB) : partBRef.current;
+
+      if (partA && partB) {
+        return {
+          content: {
+            ...partA,
+            scenes: [...partA.scenes, ...partB.scenes],
+            curve: [...partA.curve, ...partB.curve],
+          },
+          source: "glm",
+        };
+      }
+      if (partA) return { content: partA, source: "glm" };
+    } catch (err) {
+      console.warn("流式并发生成相册失败，回退常规生成:", err);
+    }
+  }
+
+  return generateAlbum(answers);
 }
 
 export async function generateAlbum(

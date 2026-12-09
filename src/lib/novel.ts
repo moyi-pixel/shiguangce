@@ -40,12 +40,12 @@ export const MOCK_NOVEL: NovelContent = {
 
 const NOVEL_SYSTEM_PROMPT = `你是「周年拾光册」的签约金牌网文作者，擅长把普通人的真实年度片段写成长篇质感、极具代入感的第二人称（"你"）连载小说。
 严格要求：
-1. 第一阶段先写**前两章完整正文**（每章 650~800 字，用 \\n\\n 分成 4~5 个自然段），外加第 3、4 章的悬念章节标题（第 3、4 章 text 留空字符串 "" 即可，保证响应极快）。
-2. 禁止按月份或拾光册图片顺序干巴巴地复述！要把用户的经历重组为有铺垫、有环境氛围、有真实对话、有心理拉扯的完整小说剧情；第二章结尾必须留一个强烈的剧情转折钩子。
-3. 章节标题要像真正的连载小说章名，禁止照抄原拾光册的标题。
+1. 第一阶段先写前两章完整正文（每章 450~600 字，用 \\n\\n 分成 3~4 个自然段），外加第 3、4 章的真实章名（text 留空 ""）。
+2. 禁止按月份或拾光册图片顺序干巴巴地复述！第二章结尾必须留一个剧情转折钩子。
+3. 必须为每一章起具体的诗意章名（如“第三章 · 寒夜后的第一缕光”），严禁原样输出“第一章标题”“第二章标题”“第三章悬念标题”“第四章悬念标题”等占位字样！
 4. 敏感或负面经历改写成安全温暖的成长叙事，不出现真实人名、地名、公司名。
 5. 只输出纯 JSON，不要任何解释或代码块标记：
-{"title":"≤14字书名","hook":"≤45字一句话导语","chapters":[{"title":"第一章标题","text":"650~800字正文"},{"title":"第二章标题","text":"650~800字正文"},{"title":"第三章标题","text":""},{"title":"第四章标题","text":""}]}`;
+{"title":"书名","hook":"一句话导语","chapters":[{"title":"第一章 · 具体章名","text":"正文"},{"title":"第二章 · 具体章名","text":"正文"},{"title":"第三章 · 具体章名","text":""},{"title":"第四章 · 具体章名","text":""}]}`;
 
 function buildNovelMessages(album: AlbumContent) {
   const material = album.scenes
@@ -60,7 +60,32 @@ function buildNovelMessages(album: AlbumContent) {
   ];
 }
 
-function parseNovel(raw: string): NovelContent | null {
+/** 清洗模型可能原样照抄的占位符章名 */
+function sanitizeChapterTitle(
+  rawTitle: string | undefined,
+  chapterIdx: number,
+  album?: AlbumContent
+): string {
+  const t = (rawTitle ?? "").replace(/^第[一二三四五六七八九十\d]+章(?:悬念)?标题[：:\s·-]*/, "").trim();
+  const isPlaceholder =
+    !t ||
+    /悬念标题|章节标题|第[一二三四\d]+章标题|具体章名/.test(t);
+  if (!isPlaceholder) return t.slice(0, 24);
+
+  const sceneTitle = album?.scenes[chapterIdx]?.title || album?.scenes[chapterIdx % Math.max(1, album.scenes.length)]?.title;
+  const cnNums = ["一", "二", "三", "四", "五", "六"];
+  const prefix = `第${cnNums[chapterIdx] ?? chapterIdx + 1}章`;
+  if (sceneTitle) return `${prefix} · ${sceneTitle}`.slice(0, 24);
+  const defaults = [
+    "第一章 · 故事的起点",
+    "第二章 · 风雨中的转折",
+    "第三章 · 夜色之后的微光",
+    "第四章 · 写给明年的序曲",
+  ];
+  return defaults[chapterIdx] ?? `${prefix} · 未完待续`;
+}
+
+function parseNovel(raw: string, album?: AlbumContent): NovelContent | null {
   const m = raw.match(/\{[\s\S]*\}/);
   if (!m) return null;
   try {
@@ -68,17 +93,16 @@ function parseNovel(raw: string): NovelContent | null {
     const chapters: NovelChapter[] = Array.isArray(obj.chapters)
       ? obj.chapters
           .slice(0, 8)
-          .map((c: Record<string, unknown>) => ({
-            title: String(c.title ?? "").slice(0, 24),
+          .map((c: Record<string, unknown>, idx: number) => ({
+            title: sanitizeChapterTitle(String(c.title ?? ""), idx, album),
             text: String(c.text ?? ""),
           }))
           .filter((c: NovelChapter) => c.title)
       : [];
     if (chapters.filter((c) => c.text.length > 50).length < 2) return null;
-    const fallbackTitles = ["第三章 · 夜色之后的微光", "第四章 · 写给明年的序曲"];
     while (chapters.length < 4) {
       chapters.push({
-        title: fallbackTitles[chapters.length - 2] ?? `第${chapters.length + 1}章`,
+        title: sanitizeChapterTitle("", chapters.length, album),
         text: "",
       });
     }
@@ -184,9 +208,9 @@ function buildChapter1Messages(album: AlbumContent) {
     {
       role: "system",
       content: `你是「周年拾光册」的签约作者，擅长把真实年度片段写成第二人称（"你"）长篇质感小说。
-请写【书名、导语、第一章完整正文（450~600字，用\\n\\n分段）】，以及第3、4章的悬念章名（只给标题，无需正文）。
+请写【书名、导语、第一章完整正文（450~600字，用\\n\\n分段）】，以及第3、4章的真实诗意章名（严禁出现“悬念标题”“第一章标题”等占位字样，只给具体章名，正文留空）。
 只输出纯 JSON，不要代码块：
-{"title":"≤14字书名","hook":"≤45字导语","chapters":[{"title":"第一章标题","text":"450~600字正文"},{"title":"第三章悬念标题","text":""},{"title":"第四章悬念标题","text":""}]}`,
+{"title":"书名","hook":"导语","chapters":[{"title":"第一章 · 具体章名","text":"450~600字正文"},{"title":"第三章 · 具体章名","text":""},{"title":"第四章 · 具体章名","text":""}]}`,
     },
     {
       role: "user",
@@ -205,9 +229,9 @@ function buildChapter2Messages(album: AlbumContent) {
     {
       role: "system",
       content: `你是「周年拾光册」的签约作者，擅长把真实年度片段写成第二人称（"你"）长篇质感小说。
-请直接写【第二章完整正文（450~600字，用\\n\\n分段）】，承接年度中后段的转折与高光，并在结尾留一个强烈的剧情悬念钩子。
+请直接写【第二章完整正文（450~600字，用\\n\\n分段）】，承接年度中后段的转折与高光，并在结尾留一个强烈的剧情悬念钩子。严禁出现“第二章标题”等占位字样。
 只输出纯 JSON，不要代码块：
-{"title":"第二章标题","text":"450~600字正文"}`,
+{"title":"第二章 · 具体章名","text":"450~600字正文"}`,
     },
     {
       role: "user",
@@ -234,7 +258,8 @@ function parseSingleChapter(raw: string): NovelChapter | null {
 
 function mergeParallelNovel(
   part1Raw: string | null,
-  part2Raw: string | null
+  part2Raw: string | null,
+  album: AlbumContent
 ): NovelContent | null {
   if (!part1Raw || !part2Raw) return null;
   const m1 = part1Raw.match(/\{[\s\S]*\}/);
@@ -249,17 +274,15 @@ function mergeParallelNovel(
     const chs1 = Array.isArray(obj1.chapters) ? obj1.chapters : [];
     const ch1 = chs1[0];
     if (!ch1 || !ch1.text || ch1.text.length < 50) return null;
-    const ch3Title = chs1[1]?.title || "第三章 · 夜色之后的微光";
-    const ch4Title = chs1[2]?.title || "第四章 · 写给明年的序曲";
     return {
       v: 3,
       title: String(obj1.title ?? "你的一年").slice(0, 20),
       hook: String(obj1.hook ?? "").slice(0, 60),
       chapters: [
-        { title: String(ch1.title).slice(0, 24), text: String(ch1.text) },
-        ch2,
-        { title: String(ch3Title).slice(0, 24), text: "" },
-        { title: String(ch4Title).slice(0, 24), text: "" },
+        { title: sanitizeChapterTitle(ch1.title, 0, album), text: String(ch1.text) },
+        { title: sanitizeChapterTitle(ch2.title, 1, album), text: ch2.text },
+        { title: sanitizeChapterTitle(chs1[1]?.title, 2, album), text: "" },
+        { title: sanitizeChapterTitle(chs1[2]?.title, 3, album), text: "" },
       ],
     };
   } catch {
@@ -276,7 +299,7 @@ export async function generateNovel(
         glmChat(buildChapter1Messages(album), 25000, 0, 1500),
         glmChat(buildChapter2Messages(album), 25000, 1, 1400),
       ]);
-      const merged = mergeParallelNovel(r1, r2);
+      const merged = mergeParallelNovel(r1, r2, album);
       if (merged) return { novel: merged, source: "glm" };
     } catch (err) {
       console.warn("双 Key 并发生成小说失败，回退单路:", err);
@@ -286,7 +309,7 @@ export async function generateNovel(
   try {
     const raw = await glmChat(buildNovelMessages(album), 35000, 1);
     if (raw) {
-      const parsed = parseNovel(raw);
+      const parsed = parseNovel(raw, album);
       if (parsed) return { novel: parsed, source: "glm" };
     }
   } catch (err) {
@@ -331,7 +354,7 @@ export async function generateNovelStream(
       );
 
       const raw2 = await ch2Promise;
-      const merged = mergeParallelNovel(raw1, raw2);
+      const merged = mergeParallelNovel(raw1, raw2, album);
       if (merged) return { novel: merged, source: "glm" };
     } catch (err) {
       console.warn("双 Key 并发流式小说失败，回退单路:", err);
@@ -355,7 +378,7 @@ export async function generateNovelStream(
       1
     );
     if (raw) {
-      const parsed = parseNovel(raw);
+      const parsed = parseNovel(raw, album);
       if (parsed) return { novel: parsed, source: "glm" };
     }
   } catch (err) {

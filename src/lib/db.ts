@@ -5,6 +5,7 @@ import path from "path";
 
 export interface AlbumRecord {
   id: string;
+  answers?: string | null;
   content: string | null;
   style: string | null;
   novel: string | null;
@@ -151,12 +152,12 @@ export async function getAlbum(id: string): Promise<AlbumRecord | null> {
   if (getPgUrl()) {
     const sql = await getPg();
     const rows = (await sql`
-      SELECT id, content, style, novel, paid FROM albums WHERE id = ${id} LIMIT 1
+      SELECT id, answers, content, style, novel, paid FROM albums WHERE id = ${id} LIMIT 1
     `) as AlbumRecord[];
     return rows[0] ?? null;
   }
   const row = getSqlite()
-    .prepare("SELECT id, content, style, novel, paid FROM albums WHERE id = ?")
+    .prepare("SELECT id, answers, content, style, novel, paid FROM albums WHERE id = ?")
     .get(id) as AlbumRecord | undefined;
   return row ?? null;
 }
@@ -227,6 +228,17 @@ export async function saveAlbumNovel(id: string, novel: string): Promise<void> {
   getSqlite()
     .prepare("UPDATE albums SET novel = ? WHERE id = ?")
     .run(novel, id);
+}
+
+export async function saveAlbumContent(id: string, content: string): Promise<void> {
+  if (getPgUrl()) {
+    const sql = await getPg();
+    await sql`UPDATE albums SET content = ${content} WHERE id = ${id}`;
+    return;
+  }
+  getSqlite()
+    .prepare("UPDATE albums SET content = ? WHERE id = ?")
+    .run(content, id);
 }
 
 export async function createOrder(opts: {
