@@ -131,8 +131,12 @@ export function NovelChapters({
     );
   }
 
-  const unlockedChapters = novel.chapters.filter((c) => !!c.text);
-  const lockedChapters = novel.chapters.filter((c) => !c.text);
+  const unlockedChapters = novel.chapters.filter(
+    (c, i) => !!c.text || (streaming && i < 2)
+  );
+  const lockedChapters = novel.chapters.filter(
+    (c, i) => !c.text && !(streaming && i < 2)
+  );
 
   return (
     <section className="space-y-12">

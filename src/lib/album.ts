@@ -117,7 +117,7 @@ export async function generateAlbum(
   answers: string[]
 ): Promise<{ content: AlbumContent; source: "glm" | "mock" }> {
   try {
-    const raw = await glmChat(buildMessages(answers), 15000);
+    const raw = await glmChat(buildMessages(answers), 25000);
     if (raw) {
       const parsed = parseAlbum(raw);
       if (parsed) return { content: parsed, source: "glm" };

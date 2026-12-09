@@ -75,6 +75,13 @@ function parseNovel(raw: string): NovelContent | null {
           .filter((c: NovelChapter) => c.title)
       : [];
     if (chapters.filter((c) => c.text.length > 50).length < 2) return null;
+    const fallbackTitles = ["第三章 · 夜色之后的微光", "第四章 · 写给明年的序曲"];
+    while (chapters.length < 4) {
+      chapters.push({
+        title: fallbackTitles[chapters.length - 2] ?? `第${chapters.length + 1}章`,
+        text: "",
+      });
+    }
     return {
       v: 3,
       title: String(obj.title ?? "你的一年").slice(0, 20),
