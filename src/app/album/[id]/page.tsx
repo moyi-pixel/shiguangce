@@ -227,18 +227,21 @@ export default async function AlbumPage({
               </p>
             </div>
 
-            <TitleFireworks className="md:col-span-6">
+            <TitleFireworks className="flex md:col-span-6">
               <div
-                className={`relative aspect-[16/10] h-full w-full overflow-hidden rounded-2xl bg-gradient-to-br from-[#0f172a] via-[#1e1b4b] to-[#134e4a] ${theme.frameClass}`}
+                className={`relative aspect-[16/10] w-full self-center overflow-hidden rounded-2xl bg-gradient-to-br from-[#0f172a] via-[#1e1b4b] to-[#134e4a] ${theme.frameClass}`}
               >
                 {finaleArt && <finaleArt.Component />}
                 <div className="absolute inset-0 bg-gradient-to-t from-black/75 via-black/30 to-black/10" />
-                <div className="absolute inset-0 flex flex-col items-center justify-center p-6 text-center">
-                  <p className="text-4xl drop-shadow">{content.tag.emoji}</p>
-                  <p className="mt-3 font-serif text-2xl font-bold text-white drop-shadow">
-                    这一年，你是{content.tag.name}
+                <div className="absolute inset-0 flex flex-col items-center justify-center p-5 text-center sm:p-6">
+                  <p className="text-3xl drop-shadow sm:text-4xl">{content.tag.emoji}</p>
+                  <p className="mt-2 font-serif text-xl font-bold text-white drop-shadow sm:mt-3 sm:text-2xl">
+                    这一年，你是
+                    <span className="ml-1 inline-block whitespace-nowrap text-amber-200">
+                      {content.tag.name}
+                    </span>
                   </p>
-                  <p className="mt-2 max-w-xs text-sm leading-6 text-white/90">
+                  <p className="mt-2 max-w-xs text-xs leading-6 text-white/90 sm:text-sm">
                     {content.tag.blurb}
                   </p>
                 </div>

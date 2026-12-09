@@ -1,7 +1,6 @@
 "use client";
 
 import { useState } from "react";
-import { useRouter } from "next/navigation";
 
 export function DemoLinkButton({
   href = "/album/demo-2026",
@@ -12,18 +11,13 @@ export function DemoLinkButton({
   label?: string;
   className?: string;
 }) {
-  const router = useRouter();
   const [loading, setLoading] = useState(false);
 
   return (
-    <button
-      type="button"
-      disabled={loading}
-      onClick={() => {
-        setLoading(true);
-        router.push(href);
-      }}
-      className={`${className} disabled:opacity-70`}
+    <a
+      href={href}
+      onClick={() => setLoading(true)}
+      className={`${className} ${loading ? "pointer-events-none opacity-75" : ""}`}
     >
       {loading ? (
         <span className="inline-flex items-center gap-2">
@@ -33,6 +27,6 @@ export function DemoLinkButton({
       ) : (
         label
       )}
-    </button>
+    </a>
   );
 }

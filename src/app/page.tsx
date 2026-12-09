@@ -4,11 +4,11 @@ import { DemoLinkButton } from "@/components/DemoLinkButton";
 
 export default function Home() {
   return (
-    <div className="relative flex min-h-dvh flex-1 flex-col items-center justify-center overflow-hidden bg-gradient-to-b from-[#090d1b] via-[#101936] to-[#1a183b] px-5 pb-[max(1.5rem,env(safe-area-inset-bottom))] pt-8">
+    <div className="relative flex min-h-dvh flex-1 flex-col items-center justify-center overflow-hidden px-5 pb-[max(1.5rem,env(safe-area-inset-bottom))] pt-8">
       {/* 统一夜空山丘底图 + 渐变兜底（无 fixed background，兼容 iOS Safari） */}
       <div
         aria-hidden="true"
-        className="pointer-events-none fixed inset-0 -z-20 overflow-hidden print:hidden"
+        className="pointer-events-none fixed inset-0 -z-20 overflow-hidden bg-gradient-to-b from-[#090d1b] via-[#101936] to-[#1a183b] print:hidden"
       >
         <img
           src="/scenes/night-hills.webp"

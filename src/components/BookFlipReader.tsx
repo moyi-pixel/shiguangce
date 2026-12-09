@@ -75,9 +75,9 @@ const BookPage = forwardRef<
   return (
     <div
       ref={ref}
-      className="flex h-full flex-col justify-between border border-stone-300/70 bg-[#fbf7ee] p-6 text-stone-800 shadow-inner sm:p-7"
+      className="flex h-full flex-col justify-between border border-stone-300/70 bg-[#fbf7ee] p-5 text-stone-800 shadow-inner sm:p-6"
     >
-      <div className="space-y-3 overflow-hidden">
+      <div className="min-h-0 flex-1 space-y-2.5 overflow-y-auto pr-1">
         <div className="border-b border-stone-300/70 pb-2">
           <p className="font-mono text-[10px] tracking-[0.22em] text-amber-700">
             {page.chapterNum}
@@ -86,7 +86,7 @@ const BookPage = forwardRef<
             {page.title}
           </h4>
         </div>
-        <div className="space-y-2.5 text-[13px] leading-6 text-stone-700 sm:text-[14px] sm:leading-7">
+        <div className="space-y-2.5 text-[13px] leading-6 text-stone-700 sm:text-[13.5px] sm:leading-6">
           {page.paragraphs?.map((p, idx) => (
             <p key={idx} className="indent-6">
               {p}
@@ -94,7 +94,7 @@ const BookPage = forwardRef<
           ))}
         </div>
       </div>
-      <p className="pt-2 text-right font-mono text-[10px] text-stone-400">
+      <p className="shrink-0 pt-2 text-right font-mono text-[10px] text-stone-400">
         {pageNum} / {totalPages}
       </p>
     </div>
@@ -113,15 +113,23 @@ export function BookFlipReader({
 }) {
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const flipRef = useRef<any>(null);
-  const [isMobile, setIsMobile] = useState(false);
+  const [singlePageMode, setSinglePageMode] = useState(true);
+  const [isNarrowMobile, setIsNarrowMobile] = useState(false);
   const [currentPage, setCurrentPage] = useState(0);
 
   useEffect(() => {
-    const mq = window.matchMedia("(max-width: 767px)");
-    setIsMobile(mq.matches);
-    const onChange = (e: MediaQueryListEvent) => setIsMobile(e.matches);
-    mq.addEventListener("change", onChange);
-    return () => mq.removeEventListener("change", onChange);
+    const mqSpread = window.matchMedia("(max-width: 899px)");
+    const mqMobile = window.matchMedia("(max-width: 639px)");
+    setSinglePageMode(mqSpread.matches);
+    setIsNarrowMobile(mqMobile.matches);
+    const onSpread = (e: MediaQueryListEvent) => setSinglePageMode(e.matches);
+    const onMobile = (e: MediaQueryListEvent) => setIsNarrowMobile(e.matches);
+    mqSpread.addEventListener("change", onSpread);
+    mqMobile.addEventListener("change", onMobile);
+    return () => {
+      mqSpread.removeEventListener("change", onSpread);
+      mqMobile.removeEventListener("change", onMobile);
+    };
   }, []);
 
   const pages = useMemo<BookPageData[]>(() => {
@@ -138,42 +146,58 @@ export function BookFlipReader({
         });
         return;
       }
-      const paras = ch.text
+      const rawParas = ch.text
         .split(/\n{2,}/)
         .map((p) => p.trim())
         .filter(Boolean);
-      // 每页排 2 个自然段，确保书页文字舒展不溢出
-      for (let i = 0; i < paras.length; i += 2) {
+
+      // 每页控制在 ~170 字以内，保证无论手机还是桌面都能完整显示且底部页码留白充足
+      const chunks: string[][] = [];
+      let buf: string[] = [];
+      let len = 0;
+      for (const p of rawParas) {
+        if (len > 0 && len + p.length > 175) {
+          chunks.push(buf);
+          buf = [p];
+          len = p.length;
+        } else {
+          buf.push(p);
+          len += p.length;
+        }
+      }
+      if (buf.length > 0) chunks.push(buf);
+
+      chunks.forEach((paras, ci) => {
         list.push({
           kind: "chapter",
           chapterNum: num,
-          title: i === 0 ? ch.title : `${ch.title}（续）`,
-          paragraphs: paras.slice(i, i + 2),
+          title: ci === 0 ? ch.title : `${ch.title}（续）`,
+          paragraphs: paras,
         });
-      }
+      });
     });
     return list;
   }, [title, hook, chapters]);
 
-  const pageWidth = isMobile ? 310 : 380;
-  const pageHeight = isMobile ? 450 : 510;
+  const pageWidth = isNarrowMobile ? 310 : singlePageMode ? 420 : 380;
+  const pageHeight = isNarrowMobile ? 460 : 520;
 
   return (
     <div className="flex flex-col items-center gap-5">
       <div className="flex w-full justify-center overflow-hidden py-2">
         <HTMLFlipBook
-          key={isMobile ? "mobile-flip" : "desktop-flip"}
+          key={singlePageMode ? (isNarrowMobile ? "m-flip" : "t-flip") : "d-flip"}
           ref={flipRef}
           width={pageWidth}
           height={pageHeight}
           size="fixed"
           minWidth={280}
-          maxWidth={420}
-          minHeight={400}
+          maxWidth={440}
+          minHeight={420}
           maxHeight={560}
           showCover
           mobileScrollSupport
-          usePortrait={isMobile}
+          usePortrait={singlePageMode}
           drawShadow
           maxShadowOpacity={0.35}
           flippingTime={650}

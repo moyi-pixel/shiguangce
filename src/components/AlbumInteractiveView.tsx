@@ -300,7 +300,7 @@ export function AlbumInteractiveView({
           </section>
         </div>
       ) : (
-        <div className="py-2 print:hidden">
+        <div className="py-2 print:hidden [&_.swiper-button-next]:hidden sm:[&_.swiper-button-next]:flex [&_.swiper-button-prev]:hidden sm:[&_.swiper-button-prev]:flex [&_.swiper-pagination-bullet-active]:bg-amber-400">
           <Swiper
             effect="coverflow"
             grabCursor
