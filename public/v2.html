@@ -1,0 +1,2356 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>周年拾光册 · 林小满的2026</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Zhi+Mang+Xing&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/lxgw-wenkai-webfont@1.7.0/style.css" />
+  <style>
+    :root {
+      --bg-deep: #0b1024;
+      --bg-mid: #161c3a;
+      --bg-dusk: #232248;
+      --gold-soft: #f0dba8;
+      --gold-warm: #f7cf7d;
+      --gold-line: rgba(240, 219, 168, 0.55);
+      --text-main: #f6efe0;
+      --text-muted: rgba(246, 239, 224, 0.72);
+      --ui-glass: rgba(15, 20, 42, 0.56);
+      --ui-border: rgba(240, 219, 168, 0.22);
+      --font-calligraphy: "Zhi Mang Xing", "LXGW WenKai", "STKaiti", "Kaiti SC", serif;
+      --font-serif: "LXGW WenKai", "STKaiti", "Kaiti SC", serif;
+      --font-ui: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+      --safe-bottom: env(safe-area-inset-bottom, 0px);
+      --safe-top: env(safe-area-inset-top, 0px);
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100vh;
+      height: 100dvh;
+      overflow: hidden;
+      background: linear-gradient(180deg, #0b1024 0%, #161c3a 55%, #232248 100%);
+      color: var(--text-main);
+      font-family: var(--font-ui);
+      -webkit-font-smoothing: antialiased;
+      touch-action: none;
+      user-select: none;
+    }
+
+    /* 主舞台容器 */
+    .book-stage {
+      position: relative;
+      width: 100%;
+      height: 100vh;
+      height: 100dvh;
+      overflow: hidden;
+      background: linear-gradient(180deg, #0b1024 0%, #161c3a 55%, #232248 100%);
+    }
+
+    /* 单个章节 */
+    .chapter {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100vh;
+      height: 100dvh;
+      overflow: hidden;
+      opacity: 0;
+      pointer-events: none;
+      transform: translate3d(4%, 0, 0);
+      transition: opacity 0.8s ease-in-out, transform 0.8s ease-in-out;
+      background: linear-gradient(180deg, #0b1024 0%, #171e3f 58%, #25244a 100%);
+    }
+
+    .chapter.active {
+      opacity: 1;
+      pointer-events: auto;
+      transform: translate3d(0, 0, 0);
+      z-index: 2;
+    }
+
+    .chapter.leaving-left {
+      opacity: 0;
+      transform: translate3d(-4%, 0, 0);
+    }
+
+    .chapter.leaving-right {
+      opacity: 0;
+      transform: translate3d(4%, 0, 0);
+    }
+
+    /* 非当前屏暂停所有 CSS 动画 */
+    .chapter:not(.active),
+    .chapter:not(.active) * {
+      animation-play-state: paused !important;
+    }
+
+    /* 场景层 */
+    .scene-layer {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+    }
+
+    .scene-svg {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
+    .scene-canvas {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+    }
+
+    /* 天色演进叠层（仅用 opacity 切换） */
+    .sky-overlay {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity 1.4s ease-in-out;
+    }
+
+    /* 顶部栏 */
+    .top-bar {
+      position: fixed;
+      top: calc(14px + var(--safe-top));
+      left: 16px;
+      right: 16px;
+      z-index: 30;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      pointer-events: none;
+    }
+
+    .top-bar-group {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      pointer-events: auto;
+    }
+
+    .ui-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      height: 34px;
+      padding: 0 13px;
+      border-radius: 999px;
+      border: 1px solid var(--ui-border);
+      background: var(--ui-glass);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      color: var(--text-main);
+      font-family: var(--font-ui);
+      font-size: 12px;
+      letter-spacing: 0.04em;
+      cursor: pointer;
+      transition: opacity 0.3s ease-in-out, transform 0.3s ease-in-out;
+    }
+
+    .ui-pill:hover {
+      opacity: 0.92;
+    }
+
+    .ui-pill:active {
+      transform: scale(0.96);
+    }
+
+    .ui-pill svg {
+      width: 14px;
+      height: 14px;
+      stroke: var(--gold-soft);
+      fill: none;
+      stroke-width: 1.6;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
+
+    .chapter-badge {
+      font-size: 12px;
+      color: var(--gold-soft);
+      letter-spacing: 0.08em;
+      padding: 0 10px;
+      height: 34px;
+      display: inline-flex;
+      align-items: center;
+      border-radius: 999px;
+      background: rgba(11, 16, 36, 0.42);
+      border: 1px solid rgba(240, 219, 168, 0.14);
+      pointer-events: auto;
+    }
+
+    /* 章节题字：纤细金线竖排书法感 */
+    .chapter-title-block {
+      position: absolute;
+      z-index: 10;
+      pointer-events: none;
+      display: flex;
+      align-items: flex-start;
+      gap: 6px;
+    }
+
+    .chapter-title-text {
+      font-family: var(--font-calligraphy);
+      color: var(--gold-soft);
+      font-weight: 400;
+      writing-mode: vertical-rl;
+      text-orientation: upright;
+      letter-spacing: 0.22em;
+      line-height: 1.15;
+      font-size: clamp(32px, 7.2vw, 52px);
+      text-shadow: 0 0 18px rgba(247, 207, 125, 0.18);
+    }
+
+    .chapter-subtitle {
+      font-family: var(--font-ui);
+      font-size: 11px;
+      letter-spacing: 0.26em;
+      color: rgba(240, 219, 168, 0.72);
+      writing-mode: vertical-rl;
+      text-orientation: upright;
+      padding-top: 6px;
+    }
+
+    .orbit-svg {
+      position: absolute;
+      pointer-events: none;
+      overflow: visible;
+    }
+
+    /* 各章独特题字位置 */
+    /* 0 封面：沉在山丘上方，下半截被夜色渐隐 */
+    .title-cover {
+      left: 50%;
+      bottom: 24%;
+      transform: translateX(-50%);
+      flex-direction: row-reverse;
+    }
+    .title-cover .chapter-title-text {
+      font-size: clamp(42px, 10vw, 68px);
+      letter-spacing: 0.26em;
+      -webkit-mask-image: linear-gradient(to bottom, rgba(0, 0, 0, 1) 48%, rgba(0, 0, 0, 0.08) 100%);
+      mask-image: linear-gradient(to bottom, rgba(0, 0, 0, 1) 48%, rgba(0, 0, 0, 0.08) 100%);
+    }
+
+    /* 1 三月日出：沿山坡斜上去贴着光 */
+    .title-march {
+      right: 12%;
+      top: 23%;
+      transform: rotate(-11deg);
+    }
+
+    /* 2 五月窗边：悬在窗框右侧晨光处 */
+    .title-may {
+      right: 11%;
+      top: 15%;
+    }
+
+    /* 3 七月雨夜：竖排垂在路灯旁像雨丝 */
+    .title-july {
+      left: 25%;
+      top: 18%;
+    }
+    .title-july .chapter-title-text {
+      letter-spacing: 0.34em;
+      opacity: 0.92;
+    }
+
+    /* 4 九月黄昏：退到天空留白处 */
+    .title-september {
+      left: 10%;
+      top: 13%;
+    }
+
+    /* 5 十一月山路：落在远山星野上方 */
+    .title-november {
+      right: 14%;
+      top: 14%;
+    }
+
+    /* 6 十二月银河：斜倚深空留白 */
+    .title-december {
+      left: 11%;
+      top: 16%;
+    }
+
+    /* 7 情绪星轨：收束在左上星图边缘 */
+    .title-constellation {
+      left: 8%;
+      top: 12%;
+    }
+    .title-constellation .chapter-title-text {
+      font-size: clamp(28px, 6vw, 42px);
+    }
+
+    /* 8 结局烟花：字距拉开居中，把画面让给烟花 */
+    .title-finale {
+      left: 50%;
+      top: 52%;
+      transform: translate(-50%, -50%);
+      flex-direction: column;
+      align-items: center;
+      width: 90%;
+      max-width: 560px;
+      text-align: center;
+    }
+    .title-finale .chapter-title-text {
+      writing-mode: horizontal-tb;
+      letter-spacing: 0.42em;
+      padding-left: 0.42em;
+      font-size: clamp(32px, 8vw, 54px);
+    }
+    .title-finale .chapter-subtitle {
+      writing-mode: horizontal-tb;
+      letter-spacing: 0.28em;
+      padding-left: 0.28em;
+      padding-top: 8px;
+      font-size: 12px;
+    }
+
+    /* 叙事短句层：同一屏只出现一处，位置随阶段切换 */
+    .narrative-layer {
+      position: absolute;
+      inset: 0;
+      z-index: 12;
+      pointer-events: none;
+    }
+
+    .narrative-line {
+      position: absolute;
+      max-width: min(76vw, 340px);
+      font-family: var(--font-serif);
+      font-size: clamp(16px, 4.1vw, 20px);
+      line-height: 1.7;
+      letter-spacing: 0.08em;
+      color: var(--text-main);
+      text-shadow: 0 2px 14px rgba(8, 12, 28, 0.85);
+      opacity: 0;
+      transform: translate3d(0, 14px, 0);
+      transition: opacity 0.9s ease-in-out, transform 0.9s ease-in-out;
+    }
+
+    .narrative-line.visible {
+      opacity: 1;
+      transform: translate3d(0, 0, 0);
+    }
+
+    /* 预设多样化的安全留白位置，绝不全部钉在左下角 */
+    .pos-tl { top: 15%; left: 9%; text-align: left; }
+    .pos-tr { top: 16%; right: 12%; text-align: right; }
+    .pos-tc { top: 14%; left: 50%; transform: translate3d(-50%, 14px, 0); text-align: center; }
+    .pos-tc.visible { transform: translate3d(-50%, 0, 0); }
+    .pos-ml { top: 43%; left: 9%; text-align: left; }
+    .pos-mr { top: 41%; right: 13%; text-align: right; }
+    .pos-bl { bottom: 18%; left: 9%; text-align: left; }
+    .pos-br { bottom: 19%; right: 13%; text-align: right; }
+    .pos-bc { bottom: 20%; left: 50%; transform: translate3d(-50%, 14px, 0); text-align: center; }
+    .pos-bc.visible { transform: translate3d(-50%, 0, 0); }
+
+    /* 文字未到达时的星点呼吸等待状态 */
+    .star-loading {
+      position: absolute;
+      bottom: 22%;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 13;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.6s ease-in-out;
+    }
+
+    .star-loading.active {
+      opacity: 1;
+    }
+
+    .star-dot {
+      width: 5px;
+      height: 5px;
+      border-radius: 50%;
+      background: var(--gold-soft);
+      animation: starBreathe 3.2s ease-in-out infinite;
+    }
+
+    .star-dot:nth-child(2) {
+      animation-delay: 0.6s;
+      width: 7px;
+      height: 7px;
+    }
+
+    .star-dot:nth-child(3) {
+      animation-delay: 1.2s;
+    }
+
+    /* 右侧竖条：当前章阶段进度 */
+    .stage-rail {
+      position: fixed;
+      right: 14px;
+      top: 50%;
+      transform: translateY(-50%);
+      z-index: 25;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 10px;
+      padding: 10px 4px;
+    }
+
+    .stage-rail-track {
+      position: relative;
+      width: 2px;
+      height: 76px;
+      background: rgba(240, 219, 168, 0.2);
+      border-radius: 2px;
+      overflow: hidden;
+    }
+
+    .stage-rail-fill {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      background: var(--gold-soft);
+      transform-origin: top center;
+      transform: scaleY(0.33);
+      transition: transform 0.6s ease-in-out;
+    }
+
+    .stage-nodes {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .stage-node {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      border: 1px solid rgba(240, 219, 168, 0.55);
+      background: transparent;
+      cursor: pointer;
+      padding: 0;
+      transition: transform 0.35s ease-in-out, opacity 0.35s ease-in-out, background-color 0.35s ease-in-out;
+    }
+
+    .stage-node.active {
+      background: var(--gold-soft);
+      transform: scale(1.25);
+    }
+
+    .scroll-hint {
+      position: fixed;
+      bottom: calc(68px + var(--safe-bottom));
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 22;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+      font-size: 11px;
+      letter-spacing: 0.14em;
+      color: rgba(240, 219, 168, 0.68);
+      pointer-events: none;
+      opacity: 1;
+      transition: opacity 0.5s ease-in-out;
+    }
+
+    .scroll-hint.hidden {
+      opacity: 0;
+    }
+
+    .scroll-hint svg {
+      width: 14px;
+      height: 14px;
+      stroke: var(--gold-soft);
+      fill: none;
+      stroke-width: 1.5;
+      animation: floatDown 3.6s ease-in-out infinite;
+    }
+
+    /* 底部导航栏：圆点 + 下一章按钮 */
+    .bottom-nav {
+      position: fixed;
+      left: 16px;
+      right: 16px;
+      bottom: calc(14px + var(--safe-bottom));
+      z-index: 30;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      pointer-events: none;
+    }
+
+    .dots-bar {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      padding: 8px 12px;
+      border-radius: 999px;
+      background: var(--ui-glass);
+      border: 1px solid var(--ui-border);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      pointer-events: auto;
+    }
+
+    .nav-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      border: none;
+      background: rgba(240, 219, 168, 0.34);
+      cursor: pointer;
+      padding: 0;
+      transition: transform 0.35s ease-in-out, opacity 0.35s ease-in-out, background-color 0.35s ease-in-out;
+    }
+
+    .nav-dot.active {
+      background: var(--gold-warm);
+      transform: scale(1.45);
+    }
+
+    .next-btn {
+      pointer-events: auto;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      height: 36px;
+      padding: 0 16px;
+      border-radius: 999px;
+      border: 1px solid rgba(247, 207, 125, 0.48);
+      background: rgba(28, 34, 68, 0.72);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      color: var(--gold-soft);
+      font-family: var(--font-ui);
+      font-size: 13px;
+      letter-spacing: 0.08em;
+      cursor: pointer;
+      transition: transform 0.3s ease-in-out, opacity 0.3s ease-in-out;
+    }
+
+    .next-btn.ready {
+      border-color: rgba(247, 207, 125, 0.85);
+      box-shadow: 0 0 18px rgba(247, 207, 125, 0.22);
+    }
+
+    .next-btn:active {
+      transform: scale(0.96);
+    }
+
+    .next-btn svg {
+      width: 14px;
+      height: 14px;
+      stroke: currentColor;
+      fill: none;
+      stroke-width: 1.6;
+    }
+
+    /* 目录抽屉 */
+    .toc-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 50;
+      background: rgba(7, 10, 22, 0.68);
+      backdrop-filter: blur(6px);
+      -webkit-backdrop-filter: blur(6px);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.35s ease-in-out;
+      display: flex;
+      justify-content: flex-start;
+    }
+
+    .toc-backdrop.open {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    .toc-panel {
+      width: min(82vw, 320px);
+      height: 100%;
+      background: linear-gradient(180deg, #101631 0%, #171d3d 100%);
+      border-right: 1px solid var(--ui-border);
+      padding: calc(22px + var(--safe-top)) 20px calc(24px + var(--safe-bottom));
+      display: flex;
+      flex-direction: column;
+      transform: translate3d(-100%, 0, 0);
+      transition: transform 0.4s ease-in-out;
+      overflow-y: auto;
+    }
+
+    .toc-backdrop.open .toc-panel {
+      transform: translate3d(0, 0, 0);
+    }
+
+    .toc-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 18px;
+      padding-bottom: 12px;
+      border-bottom: 1px solid rgba(240, 219, 168, 0.14);
+    }
+
+    .toc-title {
+      font-family: var(--font-serif);
+      font-size: 18px;
+      color: var(--gold-soft);
+      letter-spacing: 0.12em;
+    }
+
+    .toc-close {
+      width: 30px;
+      height: 30px;
+      border-radius: 50%;
+      border: 1px solid var(--ui-border);
+      background: transparent;
+      color: var(--text-main);
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .toc-list {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .toc-item-btn {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 11px 12px;
+      border-radius: 10px;
+      border: 1px solid transparent;
+      background: transparent;
+      color: var(--text-muted);
+      font-family: var(--font-ui);
+      font-size: 13px;
+      cursor: pointer;
+      text-align: left;
+      transition: opacity 0.25s ease-in-out, transform 0.25s ease-in-out;
+    }
+
+    .toc-item-btn.active {
+      background: rgba(240, 219, 168, 0.1);
+      border-color: rgba(240, 219, 168, 0.28);
+      color: var(--gold-soft);
+    }
+
+    .toc-item-meta {
+      font-size: 11px;
+      opacity: 0.72;
+    }
+
+    .toc-footer {
+      margin-top: auto;
+      padding-top: 16px;
+      border-top: 1px solid rgba(240, 219, 168, 0.12);
+      font-size: 12px;
+      color: var(--text-muted);
+      line-height: 1.6;
+    }
+
+    /* 情绪星轨交互层 */
+    .constellation-wrap {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 72px 24px calc(92px + var(--safe-bottom));
+      z-index: 11;
+    }
+
+    .constellation-svg {
+      width: 100%;
+      max-width: 560px;
+      height: auto;
+      max-height: 62dvh;
+      overflow: visible;
+    }
+
+    .star-link {
+      stroke: rgba(240, 219, 168, 0.42);
+      stroke-width: 1.2;
+      fill: none;
+      opacity: 0;
+      transition: opacity 1.1s ease-in-out;
+    }
+
+    .chapter[data-stage="0"] .star-link.l1,
+    .chapter[data-stage="0"] .star-link.l2,
+    .chapter[data-stage="1"] .star-link {
+      opacity: 1;
+    }
+
+    .constellation-node {
+      cursor: pointer;
+    }
+
+    .constellation-node:focus {
+      outline: none;
+    }
+
+    .constellation-halo {
+      fill: rgba(247, 207, 125, 0.22);
+      transform-box: fill-box;
+      transform-origin: center;
+      animation: starPulse 4.6s ease-in-out infinite;
+    }
+
+    .constellation-core {
+      fill: #fff2c6;
+      transition: transform 0.35s ease-in-out;
+      transform-box: fill-box;
+      transform-origin: center;
+    }
+
+    .constellation-node:hover .constellation-core {
+      transform: scale(1.45);
+    }
+
+    .constellation-label-month {
+      font-family: var(--font-ui);
+      font-size: 11px;
+      fill: rgba(240, 219, 168, 0.78);
+      letter-spacing: 0.08em;
+    }
+
+    .constellation-label-word {
+      font-family: var(--font-serif);
+      font-size: 14px;
+      fill: #f8f0df;
+      letter-spacing: 0.08em;
+    }
+
+    .constellation-note {
+      margin-top: 12px;
+      font-size: 12px;
+      color: rgba(240, 219, 168, 0.68);
+      letter-spacing: 0.1em;
+      text-align: center;
+    }
+
+    /* 结局操作区 */
+    .finale-actions {
+      position: absolute;
+      left: 50%;
+      bottom: calc(74px + var(--safe-bottom));
+      transform: translate3d(-50%, 10px, 0);
+      z-index: 16;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 10px;
+      width: min(92vw, 440px);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.9s ease-in-out, transform 0.9s ease-in-out;
+    }
+
+    .chapter[data-stage="1"] .finale-actions {
+      opacity: 1;
+      pointer-events: auto;
+      transform: translate3d(-50%, 0, 0);
+    }
+
+    .action-primary {
+      height: 40px;
+      padding: 0 20px;
+      border-radius: 999px;
+      border: 1px solid rgba(247, 207, 125, 0.72);
+      background: rgba(247, 207, 125, 0.16);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      color: #fff3d1;
+      font-family: var(--font-ui);
+      font-size: 13px;
+      letter-spacing: 0.08em;
+      cursor: pointer;
+      transition: transform 0.3s ease-in-out, opacity 0.3s ease-in-out;
+    }
+
+    .action-primary:active {
+      transform: scale(0.96);
+    }
+
+    .action-secondary {
+      height: 40px;
+      padding: 0 18px;
+      border-radius: 999px;
+      border: 1px solid var(--ui-border);
+      background: var(--ui-glass);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      color: var(--text-main);
+      font-family: var(--font-ui);
+      font-size: 13px;
+      letter-spacing: 0.06em;
+      cursor: pointer;
+      transition: transform 0.3s ease-in-out, opacity 0.3s ease-in-out;
+    }
+
+    .action-secondary:active {
+      transform: scale(0.96);
+    }
+
+    /* 年度番外小说弹窗（流式逐句输出） */
+    .novel-modal {
+      position: fixed;
+      inset: 0;
+      z-index: 60;
+      background: rgba(7, 10, 24, 0.8);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.4s ease-in-out;
+    }
+
+    .novel-modal.open {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    .novel-card {
+      width: min(92vw, 520px);
+      max-height: 78dvh;
+      background: linear-gradient(180deg, #121836 0%, #1a1f42 100%);
+      border: 1px solid rgba(240, 219, 168, 0.28);
+      border-radius: 16px;
+      padding: 22px 22px 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      transform: translate3d(0, 12px, 0);
+      transition: transform 0.4s ease-in-out;
+    }
+
+    .novel-modal.open .novel-card {
+      transform: translate3d(0, 0, 0);
+    }
+
+    .novel-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      border-bottom: 1px solid rgba(240, 219, 168, 0.14);
+      padding-bottom: 10px;
+    }
+
+    .novel-title {
+      font-family: var(--font-serif);
+      font-size: 18px;
+      color: var(--gold-soft);
+      letter-spacing: 0.1em;
+    }
+
+    .novel-body {
+      overflow-y: auto;
+      padding-right: 4px;
+      font-family: var(--font-serif);
+      font-size: 16px;
+      line-height: 1.9;
+      color: var(--text-main);
+      min-height: 180px;
+      user-select: text;
+    }
+
+    .novel-sentence {
+      display: inline;
+      opacity: 0;
+      animation: fadeSoft 0.8s ease-in-out forwards;
+    }
+
+    .novel-cursor {
+      display: inline-block;
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: var(--gold-warm);
+      margin-left: 6px;
+      vertical-align: middle;
+      animation: starBreathe 3s ease-in-out infinite;
+    }
+
+    .novel-foot {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 12px;
+      color: var(--text-muted);
+      padding-top: 8px;
+      border-top: 1px solid rgba(240, 219, 168, 0.12);
+    }
+
+    /* 复制成功提示 */
+    .toast {
+      position: fixed;
+      top: calc(58px + var(--safe-top));
+      left: 50%;
+      transform: translate3d(-50%, -8px, 0);
+      z-index: 70;
+      padding: 8px 18px;
+      border-radius: 999px;
+      background: rgba(24, 30, 62, 0.92);
+      border: 1px solid rgba(247, 207, 125, 0.45);
+      color: var(--gold-soft);
+      font-size: 13px;
+      letter-spacing: 0.08em;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.35s ease-in-out, transform 0.35s ease-in-out;
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translate3d(-50%, 0, 0);
+    }
+
+    /* 场景阶段演进（严格仅动画 transform / opacity） */
+    /* 0 封面：月亮微升、窗光渐暖 */
+    .cover-moon-group {
+      transition: transform 1.6s ease-in-out;
+      transform: translate3d(0, 14px, 0);
+    }
+    .chapter[data-stage="1"] .cover-moon-group {
+      transform: translate3d(10px, -16px, 0);
+    }
+    .cover-window-glow {
+      animation: warmBreath 5.2s ease-in-out infinite;
+    }
+
+    /* 1 三月日出：太阳逐段升起、天色转暖 */
+    .march-sun-group {
+      transition: transform 1.5s ease-in-out, opacity 1.5s ease-in-out;
+      transform: translate3d(0, 105px, 0);
+      opacity: 0.35;
+    }
+    .chapter[data-stage="1"] .march-sun-group {
+      transform: translate3d(0, 38px, 0);
+      opacity: 0.85;
+    }
+    .chapter[data-stage="2"] .march-sun-group {
+      transform: translate3d(0, -18px, 0);
+      opacity: 1;
+    }
+    .march-sky-1 {
+      background: linear-gradient(180deg, #1b244c 0%, #4d3c5c 58%, #b36b52 100%);
+    }
+    .march-sky-2 {
+      background: linear-gradient(180deg, #273463 0%, #7d5364 48%, #e2a266 100%);
+    }
+    .chapter[data-stage="1"] .march-sky-1 { opacity: 0.72; }
+    .chapter[data-stage="2"] .march-sky-2 { opacity: 0.92; }
+
+    /* 2 五月窗边：晨光斜照渐亮、茶气轻浮 */
+    .may-beam {
+      transition: opacity 1.4s ease-in-out, transform 1.4s ease-in-out;
+      opacity: 0.25;
+      transform: translate3d(-18px, 0, 0);
+    }
+    .chapter[data-stage="1"] .may-beam {
+      opacity: 0.65;
+      transform: translate3d(0, 0, 0);
+    }
+    .chapter[data-stage="2"] .may-beam {
+      opacity: 0.96;
+      transform: translate3d(12px, 0, 0);
+    }
+    .may-sky-warm {
+      background: linear-gradient(180deg, #1d294f 0%, #3a4269 55%, #846a63 100%);
+    }
+    .chapter[data-stage="1"] .may-sky-warm { opacity: 0.45; }
+    .chapter[data-stage="2"] .may-sky-warm { opacity: 0.85; }
+    .steam-curl {
+      animation: steamRise 4.8s ease-in-out infinite;
+    }
+    .steam-curl-2 {
+      animation: steamRise 5.6s ease-in-out 1.4s infinite;
+    }
+
+    /* 3 七月雨夜：雨势变小，天色转亮，星光出现 */
+    .july-clear-sky {
+      background: linear-gradient(180deg, #121c3d 0%, #24335c 62%, #313d63 100%);
+    }
+    .chapter[data-stage="1"] .july-clear-sky { opacity: 0.45; }
+    .chapter[data-stage="2"] .july-clear-sky { opacity: 0.88; }
+    .july-stars {
+      opacity: 0;
+      transition: opacity 1.5s ease-in-out;
+    }
+    .chapter[data-stage="2"] .july-stars {
+      opacity: 0.95;
+    }
+    .lamp-halo {
+      animation: warmBreath 4.4s ease-in-out infinite;
+    }
+
+    /* 4 九月黄昏：夕阳渐落、暮色星起 */
+    .sept-sun {
+      transition: transform 1.5s ease-in-out, opacity 1.5s ease-in-out;
+      transform: translate3d(0, 0, 0);
+      opacity: 0.92;
+    }
+    .chapter[data-stage="1"] .sept-sun {
+      transform: translate3d(0, 38px, 0);
+      opacity: 0.65;
+    }
+    .chapter[data-stage="2"] .sept-sun {
+      transform: translate3d(0, 76px, 0);
+      opacity: 0.18;
+    }
+    .sept-twilight {
+      background: linear-gradient(180deg, #141938 0%, #2d2650 56%, #563759 100%);
+    }
+    .chapter[data-stage="1"] .sept-twilight { opacity: 0.48; }
+    .chapter[data-stage="2"] .sept-twilight { opacity: 0.92; }
+    .sept-stars {
+      opacity: 0;
+      transition: opacity 1.5s ease-in-out;
+    }
+    .chapter[data-stage="2"] .sept-stars { opacity: 0.9; }
+
+    /* 5 十一月发光山路：灯火逐段亮起、剪影前行 */
+    .nov-lamp-2, .nov-lamp-3, .nov-path-glow-2 {
+      opacity: 0.18;
+      transition: opacity 1.3s ease-in-out;
+    }
+    .chapter[data-stage="1"] .nov-lamp-2,
+    .chapter[data-stage="1"] .nov-path-glow-2 {
+      opacity: 0.95;
+    }
+    .chapter[data-stage="2"] .nov-lamp-2,
+    .chapter[data-stage="2"] .nov-lamp-3,
+    .chapter[data-stage="2"] .nov-path-glow-2 {
+      opacity: 1;
+    }
+    .nov-walker {
+      transition: transform 1.4s ease-in-out;
+      transform: translate3d(0, 0, 0);
+    }
+    .chapter[data-stage="1"] .nov-walker {
+      transform: translate3d(38px, -22px, 0);
+    }
+    .chapter[data-stage="2"] .nov-walker {
+      transform: translate3d(76px, -46px, 0);
+    }
+
+    /* 6 十二月银河：星河渐明、流光微动 */
+    .milkyway-band {
+      transition: opacity 1.6s ease-in-out, transform 1.6s ease-in-out;
+      opacity: 0.35;
+      transform: translate3d(0, 10px, 0);
+    }
+    .chapter[data-stage="1"] .milkyway-band {
+      opacity: 0.78;
+      transform: translate3d(0, 0, 0);
+    }
+    .chapter[data-stage="2"] .milkyway-band {
+      opacity: 1;
+      transform: translate3d(0, -6px, 0);
+    }
+    .shooting-star {
+      opacity: 0;
+      transform: translate3d(60px, -40px, 0);
+      transition: opacity 1.2s ease-in-out, transform 1.6s ease-in-out;
+    }
+    .chapter[data-stage="2"] .shooting-star {
+      opacity: 0.95;
+      transform: translate3d(-40px, 28px, 0);
+    }
+
+    /* 慢节奏关键帧（3–8 秒 ease-in-out，仅 transform / opacity） */
+    @keyframes starBreathe {
+      0%, 100% { opacity: 0.3; transform: scale(0.85); }
+      50% { opacity: 1; transform: scale(1.2); }
+    }
+
+    @keyframes warmBreath {
+      0%, 100% { opacity: 0.72; transform: scale(0.98); }
+      50% { opacity: 1; transform: scale(1.04); }
+    }
+
+    @keyframes steamRise {
+      0%, 100% { opacity: 0.18; transform: translate3d(0, 6px, 0); }
+      50% { opacity: 0.62; transform: translate3d(4px, -10px, 0); }
+    }
+
+    @keyframes floatDown {
+      0%, 100% { opacity: 0.45; transform: translate3d(0, 0, 0); }
+      50% { opacity: 0.95; transform: translate3d(0, 5px, 0); }
+    }
+
+    @keyframes starPulse {
+      0%, 100% { opacity: 0.35; transform: scale(0.92); }
+      50% { opacity: 0.85; transform: scale(1.28); }
+    }
+
+    @keyframes fadeSoft {
+      from { opacity: 0; }
+      to { opacity: 1; }
+    }
+
+    /* 响应式适配：平板与桌面 */
+    @media (min-width: 768px) {
+      .top-bar { left: 28px; right: 28px; top: 22px; }
+      .bottom-nav { left: 28px; right: 28px; bottom: 22px; }
+      .stage-rail { right: 26px; }
+      .narrative-line { max-width: 420px; font-size: 21px; }
+      .title-july { left: 32%; }
+      .title-september { left: 14%; }
+      .title-december { left: 14%; }
+      .title-march { right: 16%; }
+    }
+
+    @media (min-width: 1200px) {
+      .top-bar { left: 48px; right: 48px; }
+      .bottom-nav { left: 48px; right: 48px; }
+      .stage-rail { right: 42px; }
+      .narrative-line { max-width: 460px; font-size: 22px; }
+    }
+
+    /* 减弱动态效果：退化为静态可读页面 */
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation: none !important;
+        transition: none !important;
+      }
+      .chapter {
+        transform: none !important;
+      }
+      .star-link {
+        opacity: 1 !important;
+      }
+      .narrative-line.visible {
+        opacity: 1 !important;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main class="book-stage" id="bookStage" aria-live="polite">
+    <!-- 顶部栏 -->
+    <header class="top-bar">
+      <div class="top-bar-group">
+        <button class="ui-pill" id="openTocBtn" type="button" aria-label="打开章节目录">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <line x1="4" y1="7" x2="20" y2="7"></line>
+            <line x1="4" y1="12" x2="16" y2="12"></line>
+            <line x1="4" y1="17" x2="12" y2="17"></line>
+          </svg>
+          <span>目录</span>
+        </button>
+        <span class="chapter-badge" id="chapterBadge">封面 · 拾光</span>
+      </div>
+      <div class="top-bar-group">
+        <button class="ui-pill" id="copyLinkTopBtn" type="button">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M10 13a5 5 0 0 0 7.07 0l2.83-2.83a5 5 0 0 0-7.07-7.07L11 4.93"></path>
+            <path d="M14 11a5 5 0 0 0-7.07 0L4.1 13.83a5 5 0 1 0 7.07 7.07L13 19.07"></path>
+          </svg>
+          <span>复制链接分享</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- 0. 封面：夜空满月亮窗小屋「时光碎片」 -->
+    <section class="chapter active" data-chapter="0" data-stage="0" data-stages="2" aria-label="封面：时光碎片">
+      <div class="scene-layer">
+        <canvas class="scene-canvas" data-canvas="stars"></canvas>
+        <svg class="scene-svg" viewBox="0 0 400 800" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
+          <defs>
+            <radialGradient id="coverMoonHalo" cx="50%" cy="50%" r="50%">
+              <stop offset="0%" stop-color="#fff4cc" stop-opacity="0.72" />
+              <stop offset="45%" stop-color="#f7cf7d" stop-opacity="0.22" />
+              <stop offset="100%" stop-color="#171e3f" stop-opacity="0" />
+            </radialGradient>
+            <radialGradient id="cabinWarmGlow" cx="50%" cy="50%" r="50%">
+              <stop offset="0%" stop-color="#ffda85" stop-opacity="0.88" />
+              <stop offset="55%" stop-color="#f7b955" stop-opacity="0.24" />
+              <stop offset="100%" stop-color="#111630" stop-opacity="0" />
+            </radialGradient>
+          </defs>
+          <!-- 满月 -->
+          <g class="cover-moon-group">
+            <circle cx="292" cy="185" r="95" fill="url(#coverMoonHalo)" />
+            <circle cx="292" cy="185" r="34" fill="#fbf0cc" />
+          </g>
+          <!-- 远山剪影 -->
+          <path d="M0,565 Q95,505 200,545 T400,530 L400,800 L0,800 Z" fill="#181e3f" />
+          <path d="M0,615 Q135,550 265,600 T400,590 L400,800 L0,800 Z" fill="#121732" />
+          <!-- 前景山丘 -->
+          <path d="M0,670 Q180,615 400,675 L400,800 L0,800 Z" fill="#0b0f22" />
+          <!-- 小屋剪影与暖黄亮窗 -->
+          <g transform="translate(152, 578)">
+            <circle cx="48" cy="48" r="56" fill="url(#cabinWarmGlow)" class="cover-window-glow" />
+            <polygon points="48,6 10,38 86,38" fill="#0a0d1f" />
+            <rect x="70" y="12" width="8" height="22" fill="#0a0d1f" />
+            <rect x="18" y="38" width="60" height="44" fill="#0a0d1f" />
+            <!-- 暖窗 -->
+            <rect x="30" y="48" width="16" height="16" rx="1" fill="#ffd982" />
+            <rect x="52" y="48" width="16" height="16" rx="1" fill="#ffd982" />
+            <line x1="38" y1="48" x2="38" y2="64" stroke="#0a0d1f" stroke-width="1.4" />
+            <line x1="30" y1="56" x2="46" y2="56" stroke="#0a0d1f" stroke-width="1.4" />
+            <line x1="60" y1="48" x2="60" y2="64" stroke="#0a0d1f" stroke-width="1.4" />
+            <line x1="52" y1="56" x2="68" y2="56" stroke="#0a0d1f" stroke-width="1.4" />
+          </g>
+          <!-- 几棵松树剪影 -->
+          <path d="M58,660 L72,612 L86,660 Z M62,636 L72,598 L82,636 Z" fill="#0a0e20" />
+          <path d="M312,665 L328,608 L344,665 Z M317,638 L328,592 L339,638 Z" fill="#0a0e20" />
+        </svg>
+      </div>
+      <div class="chapter-title-block title-cover">
+        <svg class="orbit-svg" width="110" height="220" viewBox="0 0 110 220" style="left:-26px;top:-16px;" aria-hidden="true">
+          <path d="M18,12 C68,52 92,126 32,192" fill="none" stroke="rgba(240,219,168,0.52)" stroke-width="0.85" />
+          <circle cx="32" cy="192" r="2.2" fill="#f7cf7d" />
+          <circle cx="22" cy="202" r="1.4" fill="#f0dba8" opacity="0.8" />
+          <circle cx="42" cy="206" r="1.1" fill="#f0dba8" opacity="0.6" />
+          <circle cx="18" cy="12" r="1.5" fill="#f0dba8" opacity="0.7" />
+        </svg>
+        <h1 class="chapter-title-text">时光碎片</h1>
+        <span class="chapter-subtitle">二零二六 · 拾光册</span>
+      </div>
+      <div class="narrative-layer" data-narrative="cover"></div>
+    </section>
+
+    <!-- 1. 三月：山顶日出「成就感」 -->
+    <section class="chapter" data-chapter="1" data-stage="0" data-stages="3" aria-label="三月：成就感">
+      <div class="scene-layer">
+        <div class="sky-overlay march-sky-1"></div>
+        <div class="sky-overlay march-sky-2"></div>
+        <svg class="scene-svg" viewBox="0 0 400 800" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
+          <defs>
+            <radialGradient id="marchSunHalo" cx="50%" cy="50%" r="50%">
+              <stop offset="0%" stop-color="#ffe7a6" stop-opacity="0.95" />
+              <stop offset="40%" stop-color="#f5a85f" stop-opacity="0.45" />
+              <stop offset="100%" stop-color="#2c3563" stop-opacity="0" />
+            </radialGradient>
+          </defs>
+          <!-- 日出光源 -->
+          <g class="march-sun-group">
+            <circle cx="215" cy="435" r="145" fill="url(#marchSunHalo)" />
+            <circle cx="215" cy="435" r="36" fill="#fff0be" />
+          </g>
+          <!-- 远山云海层次 -->
+          <path d="M0,515 L90,468 L178,512 L276,458 L400,520 L400,800 L0,800 Z" fill="#23294d" />
+          <path d="M0,565 L120,510 L235,555 L340,502 L400,540 L400,800 L0,800 Z" fill="#161b37" />
+          <!-- 前景山顶剪影 -->
+          <path d="M0,620 Q115,575 182,635 L278,690 L400,660 L400,800 L0,800 Z" fill="#0b0f23" />
+          <!-- 山顶独行者剪影（无五官） -->
+          <g transform="translate(116, 542)">
+            <circle cx="16" cy="11" r="7.5" fill="#0b0f23" />
+            <path d="M10,20 C7,27 6,42 5,55 L26,55 C25,40 24,27 21,20 Z" fill="#0b0f23" />
+            <path d="M21,23 L32,12 L35,15 L24,28 Z" fill="#0b0f23" />
+            <path d="M9,54 L6,78 L12,78 L15,55 Z" fill="#0b0f23" />
+            <path d="M18,54 L22,78 L28,78 L23,54 Z" fill="#0b0f23" />
+          </g>
+        </svg>
+      </div>
+      <div class="chapter-title-block title-march">
+        <svg class="orbit-svg" width="90" height="190" viewBox="0 0 90 190" style="left:-24px;top:-12px;" aria-hidden="true">
+          <path d="M16,170 C54,122 66,62 24,14" fill="none" stroke="rgba(240,219,168,0.55)" stroke-width="0.85" />
+          <circle cx="24" cy="14" r="2.2" fill="#ffe7a6" />
+          <circle cx="14" cy="8" r="1.2" fill="#f0dba8" opacity="0.7" />
+          <circle cx="34" cy="6" r="1.1" fill="#f0dba8" opacity="0.6" />
+        </svg>
+        <h2 class="chapter-title-text">成就感</h2>
+        <span class="chapter-subtitle">三月 · 北高峰</span>
+      </div>
+      <div class="narrative-layer" data-narrative="march"></div>
+    </section>
+
+    <!-- 2. 五月：清晨窗边「感恩之情」 -->
+    <section class="chapter" data-chapter="2" data-stage="0" data-stages="3" aria-label="五月：感恩之情">
+      <div class="scene-layer">
+        <div class="sky-overlay may-sky-warm"></div>
+        <svg class="scene-svg" viewBox="0 0 400 800" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+          <defs>
+            <linearGradient id="sunBeamGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+              <stop offset="0%" stop-color="#ffe7a8" stop-opacity="0.46" />
+              <stop offset="65%" stop-color="#f7c873" stop-opacity="0.14" />
+              <stop offset="100%" stop-color="#192040" stop-opacity="0" />
+            </linearGradient>
+          </defs>
+          <!-- 窗外晨曦远景 -->
+          <rect x="44" y="130" width="210" height="330" rx="4" fill="#253059" />
+          <circle cx="110" cy="215" r="46" fill="#fce4a6" opacity="0.34" />
+          <path d="M44,395 Q115,355 185,388 T254,370 L254,460 L44,460 Z" fill="#171f3e" />
+          <!-- 斜射晨光 -->
+          <polygon points="44,130 254,130 390,620 120,620" fill="url(#sunBeamGrad)" class="may-beam" />
+          <!-- 室内暗色剪影墙与窗框 -->
+          <path d="M0,0 L400,0 L400,800 L0,800 Z M44,130 L44,460 L254,460 L254,130 Z" fill="#0d1228" fill-rule="evenodd" />
+          <line x1="149" y1="130" x2="149" y2="460" stroke="#0d1228" stroke-width="8" />
+          <line x1="44" y1="300" x2="254" y2="300" stroke="#0d1228" stroke-width="8" />
+          <!-- 窗台与盆栽茉莉剪影 -->
+          <rect x="28" y="458" width="246" height="16" rx="2" fill="#090c1c" />
+          <path d="M68,458 L74,432 L98,432 L104,458 Z" fill="#090c1c" />
+          <path d="M86,432 C82,414 70,404 68,396 C78,402 86,412 88,426 C92,410 102,400 112,398 C104,412 94,420 90,432 Z" fill="#090c1c" />
+          <circle cx="72" cy="400" r="2.6" fill="#fff1c4" />
+          <circle cx="106" cy="402" r="2.2" fill="#fff1c4" />
+          <!-- 热茶杯与袅袅茶气 -->
+          <rect x="192" y="438" width="20" height="20" rx="3" fill="#090c1c" />
+          <path d="M212,442 C219,442 219,453 212,453" fill="none" stroke="#090c1c" stroke-width="3" />
+          <path d="M198,432 C194,420 204,414 199,402" fill="none" stroke="rgba(255,238,195,0.6)" stroke-width="1.6" stroke-linecap="round" class="steam-curl" />
+          <path d="M206,432 C210,418 201,412 207,398" fill="none" stroke="rgba(255,238,195,0.45)" stroke-width="1.4" stroke-linecap="round" class="steam-curl-2" />
+          <!-- 窗边人物剪影（无五官） -->
+          <g transform="translate(220, 415)">
+            <circle cx="42" cy="24" r="17" fill="#080b1a" />
+            <path d="M26,44 C12,56 8,92 6,158 L82,158 C80,98 72,56 58,44 Z" fill="#080b1a" />
+            <path d="M22,64 L-6,84 L0,94 L28,78 Z" fill="#080b1a" />
+          </g>
+        </svg>
+      </div>
+      <div class="chapter-title-block title-may">
+        <svg class="orbit-svg" width="84" height="200" viewBox="0 0 84 200" style="left:-20px;top:-10px;" aria-hidden="true">
+          <path d="M56,8 C18,54 14,132 54,186" fill="none" stroke="rgba(240,219,168,0.52)" stroke-width="0.85" />
+          <circle cx="54" cy="186" r="2.2" fill="#f7cf7d" />
+          <circle cx="44" cy="194" r="1.3" fill="#f0dba8" opacity="0.7" />
+        </svg>
+        <h2 class="chapter-title-text">感恩之情</h2>
+        <span class="chapter-subtitle">五月 · 晨窗</span>
+      </div>
+      <div class="narrative-layer" data-narrative="may"></div>
+    </section>
+
+    <!-- 3. 七月：雨夜路灯「艰难时刻」 -->
+    <section class="chapter" data-chapter="3" data-stage="0" data-stages="3" aria-label="七月：艰难时刻">
+      <div class="scene-layer">
+        <div class="sky-overlay july-clear-sky"></div>
+        <canvas class="scene-canvas" data-canvas="rain"></canvas>
+        <svg class="scene-svg" viewBox="0 0 400 800" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
+          <defs>
+            <radialGradient id="streetLampGlow" cx="50%" cy="30%" r="65%">
+              <stop offset="0%" stop-color="#ffe194" stop-opacity="0.85" />
+              <stop offset="40%" stop-color="#f2b857" stop-opacity="0.28" />
+              <stop offset="100%" stop-color="#111733" stop-opacity="0" />
+            </radialGradient>
+          </defs>
+          <!-- 雨停后露出的微星 -->
+          <g class="july-stars">
+            <circle cx="88" cy="140" r="1.8" fill="#fff2cc" />
+            <circle cx="156" cy="112" r="1.3" fill="#f0dba8" />
+            <circle cx="312" cy="154" r="2.1" fill="#fff2cc" />
+            <circle cx="268" cy="196" r="1.4" fill="#f0dba8" />
+          </g>
+          <!-- 远景城市建筑剪影 -->
+          <path d="M0,560 L0,490 L46,490 L46,520 L84,520 L84,462 L132,462 L132,530 L268,530 L268,476 L326,476 L326,515 L400,515 L400,800 L0,800 Z" fill="#131934" />
+          <!-- 路灯与暖黄光晕 -->
+          <g transform="translate(86, 250)">
+            <ellipse cx="42" cy="78" rx="96" ry="118" fill="url(#streetLampGlow)" class="lamp-halo" />
+            <rect x="0" y="20" width="7" height="390" fill="#090c1c" />
+            <path d="M4,24 Q14,4 44,12" fill="none" stroke="#090c1c" stroke-width="5" />
+            <path d="M32,14 L54,14 L48,26 L38,26 Z" fill="#090c1c" />
+            <ellipse cx="43" cy="28" rx="8" ry="4" fill="#ffe8a8" />
+          </g>
+          <!-- 地面与雨夜水洼倒影 -->
+          <rect x="0" y="655" width="400" height="145" fill="#0a0e21" />
+          <ellipse cx="145" cy="692" rx="68" ry="11" fill="#f5c66c" opacity="0.22" />
+          <circle cx="152" cy="693" r="2" fill="#fff3cc" class="july-stars" />
+          <!-- 撑伞站立的剪影（无五官） -->
+          <g transform="translate(178, 535)">
+            <path d="M-8,34 C8,6 54,6 70,34 Z" fill="#080b1a" />
+            <line x1="31" y1="14" x2="31" y2="74" stroke="#080b1a" stroke-width="2.4" />
+            <circle cx="32" cy="46" r="8" fill="#080b1a" />
+            <path d="M23,56 L41,56 L45,104 L19,104 Z" fill="#080b1a" />
+            <rect x="23" y="102" width="6" height="28" fill="#080b1a" />
+            <rect x="35" y="102" width="6" height="28" fill="#080b1a" />
+            <!-- 手提电脑包剪影 -->
+            <rect x="44" y="88" width="16" height="12" rx="1.5" fill="#080b1a" />
+          </g>
+        </svg>
+      </div>
+      <div class="chapter-title-block title-july">
+        <svg class="orbit-svg" width="70" height="210" viewBox="0 0 70 210" style="left:-18px;top:-8px;" aria-hidden="true">
+          <path d="M12,6 L12,188" fill="none" stroke="rgba(240,219,168,0.48)" stroke-width="0.8" />
+          <circle cx="12" cy="194" r="2" fill="#f7cf7d" />
+          <circle cx="12" cy="204" r="1.2" fill="#f0dba8" opacity="0.65" />
+        </svg>
+        <h2 class="chapter-title-text">艰难时刻</h2>
+        <span class="chapter-subtitle">七月 · 雨夜</span>
+      </div>
+      <div class="narrative-layer" data-narrative="july"></div>
+    </section>
+
+    <!-- 4. 九月：黄昏长椅「陪伴者」 -->
+    <section class="chapter" data-chapter="4" data-stage="0" data-stages="3" aria-label="九月：陪伴者">
+      <div class="scene-layer" style="background: linear-gradient(180deg, #1d2247 0%, #583a5d 48%, #c97f62 100%);">
+        <div class="sky-overlay sept-twilight"></div>
+        <svg class="scene-svg" viewBox="0 0 400 800" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
+          <defs>
+            <radialGradient id="duskSunGlow" cx="50%" cy="50%" r="50%">
+              <stop offset="0%" stop-color="#ffe5a3" stop-opacity="0.9" />
+              <stop offset="50%" stop-color="#f09a65" stop-opacity="0.34" />
+              <stop offset="100%" stop-color="#583a5d" stop-opacity="0" />
+            </radialGradient>
+          </defs>
+          <!-- 暮色初星 -->
+          <g class="sept-stars">
+            <circle cx="96" cy="138" r="1.7" fill="#fff2cc" />
+            <circle cx="294" cy="120" r="2" fill="#fff2cc" />
+            <circle cx="240" cy="176" r="1.4" fill="#f0dba8" />
+          </g>
+          <!-- 渐落的夕阳 -->
+          <g class="sept-sun">
+            <circle cx="220" cy="468" r="110" fill="url(#duskSunGlow)" />
+            <circle cx="220" cy="468" r="30" fill="#ffe6a8" />
+          </g>
+          <!-- 湖面与对岸远山 -->
+          <path d="M0,510 Q110,485 220,506 T400,498 L400,565 L0,565 Z" fill="#2b264a" />
+          <rect x="0" y="545" width="400" height="80" fill="#211f40" />
+          <ellipse cx="220" cy="572" rx="76" ry="7" fill="#f5b878" opacity="0.26" />
+          <!-- 垂柳剪影 -->
+          <path d="M350,0 C342,140 330,220 322,295 M366,0 C360,130 352,205 344,270 M382,0 C376,120 370,190 364,250" stroke="#0c1024" stroke-width="2.4" fill="none" opacity="0.85" />
+          <!-- 湖畔堤岸与长椅 -->
+          <rect x="0" y="620" width="400" height="180" fill="#0b0f22" />
+          <g transform="translate(128, 578)">
+            <!-- 长椅剪影 -->
+            <rect x="0" y="28" width="144" height="8" rx="2" fill="#090c1d" />
+            <rect x="6" y="10" width="132" height="7" rx="2" fill="#090c1d" />
+            <rect x="14" y="36" width="6" height="24" fill="#090c1d" />
+            <rect x="124" y="36" width="6" height="24" fill="#090c1d" />
+            <!-- 并肩而坐的两人剪影（无五官） -->
+            <circle cx="48" cy="-4" r="9.5" fill="#090c1d" />
+            <path d="M34,8 C32,20 34,34 36,42 L60,42 C62,32 62,18 58,8 Z" fill="#090c1d" />
+            <circle cx="90" cy="-8" r="10" fill="#090c1d" />
+            <path d="M76,5 C74,18 75,32 77,42 L103,42 C105,30 104,16 100,5 Z" fill="#090c1d" />
+          </g>
+        </svg>
+      </div>
+      <div class="chapter-title-block title-september">
+        <svg class="orbit-svg" width="90" height="190" viewBox="0 0 90 190" style="left:-20px;top:-12px;" aria-hidden="true">
+          <path d="M62,10 C18,62 16,136 60,180" fill="none" stroke="rgba(240,219,168,0.52)" stroke-width="0.85" />
+          <circle cx="60" cy="180" r="2.2" fill="#f7cf7d" />
+          <circle cx="70" cy="188" r="1.2" fill="#f0dba8" opacity="0.65" />
+        </svg>
+        <h2 class="chapter-title-text">陪伴者</h2>
+        <span class="chapter-subtitle">九月 · 杨公堤</span>
+      </div>
+      <div class="narrative-layer" data-narrative="september"></div>
+    </section>
+
+    <!-- 5. 十一月：发光山路「目标与成长」 -->
+    <section class="chapter" data-chapter="5" data-stage="0" data-stages="3" aria-label="十一月：目标与成长">
+      <div class="scene-layer">
+        <canvas class="scene-canvas" data-canvas="stars"></canvas>
+        <svg class="scene-svg" viewBox="0 0 400 800" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
+          <defs>
+            <radialGradient id="trailLantern" cx="50%" cy="50%" r="50%">
+              <stop offset="0%" stop-color="#ffe7a3" stop-opacity="0.95" />
+              <stop offset="48%" stop-color="#f2b857" stop-opacity="0.32" />
+              <stop offset="100%" stop-color="#141a38" stop-opacity="0" />
+            </radialGradient>
+            <linearGradient id="glowPathGrad" x1="0%" y1="100%" x2="100%" y2="0%">
+              <stop offset="0%" stop-color="#f7cf7d" stop-opacity="0.7" />
+              <stop offset="100%" stop-color="#ffeec2" stop-opacity="0.95" />
+            </linearGradient>
+          </defs>
+          <!-- 远山层叠 -->
+          <path d="M0,470 Q120,415 240,468 T400,435 L400,800 L0,800 Z" fill="#171e3f" />
+          <path d="M0,550 Q150,490 290,545 T400,512 L400,800 L0,800 Z" fill="#10152f" />
+          <path d="M0,640 Q180,580 400,628 L400,800 L0,800 Z" fill="#090d1f" />
+          <!-- 蜿蜒发光山路 -->
+          <path d="M40,780 C120,700 185,680 198,628 C210,580 265,556 322,506" fill="none" stroke="url(#glowPathGrad)" stroke-width="5" stroke-linecap="round" opacity="0.75" />
+          <path d="M198,628 C210,580 265,556 322,506" fill="none" stroke="#fff0bf" stroke-width="7" stroke-linecap="round" class="nov-path-glow-2" />
+          <!-- 沿路暖灯 -->
+          <g>
+            <circle cx="118" cy="696" r="34" fill="url(#trailLantern)" class="lamp-halo" />
+            <circle cx="118" cy="696" r="4" fill="#fff2c4" />
+          </g>
+          <g class="nov-lamp-2">
+            <circle cx="212" cy="602" r="40" fill="url(#trailLantern)" />
+            <circle cx="212" cy="602" r="4.5" fill="#fff2c4" />
+          </g>
+          <g class="nov-lamp-3">
+            <circle cx="316" cy="508" r="48" fill="url(#trailLantern)" />
+            <circle cx="316" cy="508" r="5" fill="#fff4d1" />
+          </g>
+          <!-- 登山剪影（无五官，随阶段上行） -->
+          <g class="nov-walker" transform="translate(128, 636)">
+            <circle cx="16" cy="10" r="7" fill="#080b1a" />
+            <path d="M8,19 L22,19 L24,48 L10,48 Z" fill="#080b1a" />
+            <rect x="4" y="21" width="6" height="16" rx="2" fill="#080b1a" />
+            <path d="M12,48 L8,68 L13,68 L17,48 Z" fill="#080b1a" />
+            <path d="M19,48 L26,66 L31,64 L23,48 Z" fill="#080b1a" />
+          </g>
+        </svg>
+      </div>
+      <div class="chapter-title-block title-november">
+        <svg class="orbit-svg" width="90" height="220" viewBox="0 0 90 220" style="left:-20px;top:-12px;" aria-hidden="true">
+          <path d="M16,204 C62,152 68,72 22,12" fill="none" stroke="rgba(240,219,168,0.52)" stroke-width="0.85" />
+          <circle cx="22" cy="12" r="2.2" fill="#f7cf7d" />
+          <circle cx="34" cy="8" r="1.2" fill="#f0dba8" opacity="0.7" />
+        </svg>
+        <h2 class="chapter-title-text">目标与成长</h2>
+        <span class="chapter-subtitle">十一月 · 九溪</span>
+      </div>
+      <div class="narrative-layer" data-narrative="november"></div>
+    </section>
+
+    <!-- 6. 十二月：银河「一年之词」 -->
+    <section class="chapter" data-chapter="6" data-stage="0" data-stages="3" aria-label="十二月：一年之词">
+      <div class="scene-layer">
+        <canvas class="scene-canvas" data-canvas="stars"></canvas>
+        <svg class="scene-svg" viewBox="0 0 400 800" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
+          <defs>
+            <linearGradient id="milkyGrad" x1="15%" y1="90%" x2="85%" y2="10%">
+              <stop offset="0%" stop-color="#3c4c87" stop-opacity="0" />
+              <stop offset="35%" stop-color="#6975b8" stop-opacity="0.34" />
+              <stop offset="52%" stop-color="#f0dba8" stop-opacity="0.38" />
+              <stop offset="72%" stop-color="#6975b8" stop-opacity="0.28" />
+              <stop offset="100%" stop-color="#192045" stop-opacity="0" />
+            </linearGradient>
+          </defs>
+          <!-- 银河斜带 -->
+          <g class="milkyway-band">
+            <path d="M-20,630 C110,490 230,300 410,90" fill="none" stroke="url(#milkyGrad)" stroke-width="115" stroke-linecap="round" />
+            <path d="M10,610 C130,470 250,290 400,110" fill="none" stroke="rgba(255,243,210,0.22)" stroke-width="26" stroke-linecap="round" />
+            <circle cx="180" cy="390" r="2.2" fill="#fff4d1" />
+            <circle cx="242" cy="312" r="1.8" fill="#ffe7a8" />
+            <circle cx="298" cy="226" r="2.4" fill="#fff4d1" />
+            <circle cx="136" cy="465" r="1.6" fill="#f0dba8" />
+            <circle cx="332" cy="176" r="1.9" fill="#fff4d1" />
+          </g>
+          <!-- 流星 -->
+          <g class="shooting-star">
+            <line x1="290" y1="150" x2="225" y2="195" stroke="#fff3ce" stroke-width="1.8" stroke-linecap="round" />
+            <circle cx="225" cy="195" r="2.5" fill="#fff6da" />
+          </g>
+          <!-- 冬夜山脊与仰望者剪影（无五官） -->
+          <path d="M0,645 Q150,590 285,632 T400,615 L400,800 L0,800 Z" fill="#0b0f22" />
+          <g transform="translate(182, 558)">
+            <circle cx="18" cy="10" r="7.5" fill="#090c1c" />
+            <path d="M11,19 L25,19 L28,50 L8,50 Z" fill="#090c1c" />
+            <rect x="11" y="49" width="5.5" height="22" fill="#090c1c" />
+            <rect x="19" y="49" width="5.5" height="22" fill="#090c1c" />
+          </g>
+        </svg>
+      </div>
+      <div class="chapter-title-block title-december">
+        <svg class="orbit-svg" width="90" height="200" viewBox="0 0 90 200" style="left:-20px;top:-10px;" aria-hidden="true">
+          <path d="M58,12 C16,64 16,136 58,188" fill="none" stroke="rgba(240,219,168,0.52)" stroke-width="0.85" />
+          <circle cx="58" cy="188" r="2.2" fill="#f7cf7d" />
+          <circle cx="48" cy="196" r="1.2" fill="#f0dba8" opacity="0.65" />
+        </svg>
+        <h2 class="chapter-title-text">一年之词</h2>
+        <span class="chapter-subtitle">十二月 · 天荒坪</span>
+      </div>
+      <div class="narrative-layer" data-narrative="december"></div>
+    </section>
+
+    <!-- 7. 情绪星轨页 -->
+    <section class="chapter" data-chapter="7" data-stage="0" data-stages="2" aria-label="情绪星轨">
+      <div class="scene-layer">
+        <canvas class="scene-canvas" data-canvas="stars"></canvas>
+      </div>
+      <div class="chapter-title-block title-constellation">
+        <svg class="orbit-svg" width="76" height="175" viewBox="0 0 76 175" style="left:-18px;top:-8px;" aria-hidden="true">
+          <path d="M50,8 C16,52 16,118 50,164" fill="none" stroke="rgba(240,219,168,0.5)" stroke-width="0.8" />
+          <circle cx="50" cy="164" r="2" fill="#f7cf7d" />
+        </svg>
+        <h2 class="chapter-title-text">情绪星轨</h2>
+      </div>
+      <div class="constellation-wrap">
+        <svg class="constellation-svg" viewBox="0 0 420 420" role="group" aria-label="六个月份的情绪星座图，点击星点可跳转对应章节">
+          <!-- 依次连线 -->
+          <line class="star-link l1" x1="78" y1="296" x2="148" y2="210" />
+          <line class="star-link l2" x1="148" y1="210" x2="214" y2="278" />
+          <line class="star-link l3" x1="214" y1="278" x2="278" y2="178" />
+          <line class="star-link l4" x1="278" y1="178" x2="334" y2="226" />
+          <line class="star-link l5" x1="334" y1="226" x2="352" y2="108" />
+
+          <!-- 6 颗情绪星（点击跳回对应章节） -->
+          <g class="constellation-node" data-jump="1" tabindex="0" role="button" aria-label="三月 成就感，点击跳转">
+            <circle class="constellation-halo" cx="78" cy="296" r="16" />
+            <circle class="constellation-core" cx="78" cy="296" r="4.8" />
+            <text class="constellation-label-month" x="78" y="324" text-anchor="middle">3月</text>
+            <text class="constellation-label-word" x="78" y="344" text-anchor="middle">成就感</text>
+          </g>
+
+          <g class="constellation-node" data-jump="2" tabindex="0" role="button" aria-label="五月 感恩之情，点击跳转">
+            <circle class="constellation-halo" cx="148" cy="210" r="15" />
+            <circle class="constellation-core" cx="148" cy="210" r="4.6" />
+            <text class="constellation-label-month" x="148" y="182" text-anchor="middle">5月</text>
+            <text class="constellation-label-word" x="148" y="164" text-anchor="middle">感恩之情</text>
+          </g>
+
+          <g class="constellation-node" data-jump="3" tabindex="0" role="button" aria-label="七月 艰难时刻，点击跳转">
+            <circle class="constellation-halo" cx="214" cy="278" r="15" />
+            <circle class="constellation-core" cx="214" cy="278" r="4.6" />
+            <text class="constellation-label-month" x="214" y="306" text-anchor="middle">7月</text>
+            <text class="constellation-label-word" x="214" y="326" text-anchor="middle">艰难时刻</text>
+          </g>
+
+          <g class="constellation-node" data-jump="4" tabindex="0" role="button" aria-label="九月 陪伴者，点击跳转">
+            <circle class="constellation-halo" cx="278" cy="178" r="16" />
+            <circle class="constellation-core" cx="278" cy="178" r="4.8" />
+            <text class="constellation-label-month" x="278" y="150" text-anchor="middle">9月</text>
+            <text class="constellation-label-word" x="278" y="132" text-anchor="middle">陪伴者</text>
+          </g>
+
+          <g class="constellation-node" data-jump="5" tabindex="0" role="button" aria-label="十一月 目标与成长，点击跳转">
+            <circle class="constellation-halo" cx="334" cy="226" r="15" />
+            <circle class="constellation-core" cx="334" cy="226" r="4.6" />
+            <text class="constellation-label-month" x="334" y="254" text-anchor="middle">11月</text>
+            <text class="constellation-label-word" x="334" y="274" text-anchor="middle">目标与成长</text>
+          </g>
+
+          <g class="constellation-node" data-jump="6" tabindex="0" role="button" aria-label="十二月 一年之词，点击跳转">
+            <circle class="constellation-halo" cx="352" cy="108" r="18" />
+            <circle class="constellation-core" cx="352" cy="108" r="5.4" />
+            <text class="constellation-label-month" x="352" y="80" text-anchor="middle">12月</text>
+            <text class="constellation-label-word" x="352" y="62" text-anchor="middle">一年之词</text>
+          </g>
+        </svg>
+        <p class="constellation-note">根据访谈中提到的情绪关键词生成</p>
+      </div>
+      <div class="narrative-layer" data-narrative="constellation"></div>
+    </section>
+
+    <!-- 8. 结局：烟花出年度称号「烟火收集者」 -->
+    <section class="chapter" data-chapter="8" data-stage="0" data-stages="2" aria-label="结局：烟火收集者">
+      <div class="scene-layer">
+        <canvas class="scene-canvas" data-canvas="fireworks"></canvas>
+        <svg class="scene-svg" viewBox="0 0 400 800" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
+          <!-- 钱塘江畔天际线剪影 -->
+          <path d="M0,715 L36,715 L36,680 L64,680 L64,705 L108,705 L108,670 L146,670 L146,712 L252,712 L252,664 L298,664 L298,698 L345,698 L345,682 L400,682 L400,800 L0,800 Z" fill="#0b0f22" />
+          <path d="M0,745 Q200,726 400,748 L400,800 L0,800 Z" fill="#080b1a" />
+        </svg>
+      </div>
+      <div class="chapter-title-block title-finale">
+        <svg class="orbit-svg" width="260" height="44" viewBox="0 0 260 44" style="left:50%;top:-26px;transform:translateX(-50%);" aria-hidden="true">
+          <path d="M18,30 Q130,2 242,30" fill="none" stroke="rgba(240,219,168,0.5)" stroke-width="0.85" />
+          <circle cx="242" cy="30" r="2" fill="#f7cf7d" />
+          <circle cx="250" cy="34" r="1.2" fill="#f0dba8" opacity="0.65" />
+          <circle cx="18" cy="30" r="1.5" fill="#f0dba8" opacity="0.7" />
+        </svg>
+        <h2 class="chapter-title-text">烟火收集者</h2>
+        <span class="chapter-subtitle">林小满 · 2026 年度称号</span>
+      </div>
+      <div class="narrative-layer" data-narrative="finale"></div>
+      <div class="finale-actions">
+        <button class="action-primary" id="openNovelBtn" type="button">生成我的年度番外小说</button>
+        <button class="action-secondary" id="copyLinkEndBtn" type="button">复制链接分享</button>
+      </div>
+    </section>
+
+    <!-- 星点呼吸等待状态（文字到达前） -->
+    <div class="star-loading active" id="starLoading" aria-label="正在汇聚星光文字">
+      <span class="star-dot"></span>
+      <span class="star-dot"></span>
+      <span class="star-dot"></span>
+    </div>
+
+    <!-- 右侧竖条：当前章阶段进度 -->
+    <aside class="stage-rail" aria-label="本章阶段进度">
+      <div class="stage-rail-track">
+        <div class="stage-rail-fill" id="stageRailFill"></div>
+      </div>
+      <div class="stage-nodes" id="stageNodes"></div>
+    </aside>
+
+    <!-- 向下滑动提示 -->
+    <div class="scroll-hint" id="scrollHint" aria-hidden="true">
+      <span>下滑展开</span>
+      <svg viewBox="0 0 24 24">
+        <polyline points="6 9 12 15 18 9"></polyline>
+      </svg>
+    </div>
+
+    <!-- 底部导航 -->
+    <nav class="bottom-nav" aria-label="章节导航">
+      <div class="dots-bar" id="dotsBar"></div>
+      <button class="next-btn" id="nextChapterBtn" type="button">
+        <span id="nextBtnText">下一章</span>
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <polyline points="9 6 15 12 9 18"></polyline>
+        </svg>
+      </button>
+    </nav>
+  </main>
+
+  <!-- 目录抽屉 -->
+  <div class="toc-backdrop" id="tocBackdrop" aria-hidden="true">
+    <div class="toc-panel" role="dialog" aria-label="章节目录">
+      <div class="toc-header">
+        <span class="toc-title">周年拾光册</span>
+        <button class="toc-close" id="closeTocBtn" type="button" aria-label="关闭目录">
+          <svg width="14" height="14" viewBox="0 0 24 24" stroke="currentColor" fill="none" stroke-width="1.8">
+            <line x1="6" y1="6" x2="18" y2="18"></line>
+            <line x1="18" y1="6" x2="6" y2="18"></line>
+          </svg>
+        </button>
+      </div>
+      <ul class="toc-list" id="tocList"></ul>
+      <div class="toc-footer">
+        林小满 · 28 岁 · 杭州 · 产品经理<br />
+        上下滑动展开每章画面，左右滑动或方向键翻页。
+      </div>
+    </div>
+  </div>
+
+  <!-- 年度番外小说流式弹窗 -->
+  <div class="novel-modal" id="novelModal" aria-hidden="true">
+    <div class="novel-card" role="dialog" aria-label="年度番外小说">
+      <div class="novel-head">
+        <span class="novel-title">番外 · 钱塘夜色与二十八岁的光</span>
+        <button class="toc-close" id="closeNovelBtn" type="button" aria-label="关闭小说">
+          <svg width="14" height="14" viewBox="0 0 24 24" stroke="currentColor" fill="none" stroke-width="1.8">
+            <line x1="6" y1="6" x2="18" y2="18"></line>
+            <line x1="18" y1="6" x2="6" y2="18"></line>
+          </svg>
+        </button>
+      </div>
+      <div class="novel-body" id="novelBody"></div>
+      <div class="novel-foot">
+        <span id="novelStatus">正在为你逐句落笔…</span>
+        <button class="ui-pill" id="replayNovelBtn" type="button">重新生成</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 复制提示 -->
+  <div class="toast" id="toast" role="status" aria-live="polite">已复制</div>
+
+  <script>
+    (() => {
+      "use strict";
+
+      /* 预留给 AI 一次生成全部短句的结构化 JSON 对象（6 主章 × 每章 3 句 + 封面/星轨/结局） */
+      const ANNUAL_STORY_DATA = {
+        persona: {
+          name: "林小满",
+          age: 28,
+          city: "杭州",
+          role: "产品经理",
+          yearTitle: "烟火收集者"
+        },
+        chapters: {
+          cover: [
+            { text: "2026年冬，杭州文三路，林小满的第28个年头。", pos: "pos-tl" },
+            { text: "亮着暖灯的小屋里，收着这一年的六段微光。", pos: "pos-tc" }
+          ],
+          march: [
+            { text: "3月18日凌晨五点，我独自登上了北高峰。", pos: "pos-tl" },
+            { text: "新版本凌晨两点顺利上线，群里炸出几十个赞。", pos: "pos-ml" },
+            { text: "第一缕光照在西湖上，我终于敢长舒一口气。", pos: "pos-br" }
+          ],
+          may: [
+            { text: "5月11日清晨，窗台上的茉莉开了第一朵。", pos: "pos-tl" },
+            { text: "妈妈从老家寄来新炒的龙井，箱底压着手工鞋垫。", pos: "pos-bl" },
+            { text: "热茶冒着白气，原来被惦记的感觉这么踏实。", pos: "pos-mr" }
+          ],
+          july: [
+            { text: "7月23日晚十点，未来科技城下起暴雨。", pos: "pos-tr" },
+            { text: "核心需求被全盘推翻，我拎着电脑在路灯下发呆。", pos: "pos-mr" },
+            { text: "十一点半雨渐停，水洼里映出半颗亮起来的星。", pos: "pos-br" }
+          ],
+          september: [
+            { text: "9月14日黄昏，和周然坐在杨公堤的长椅上。", pos: "pos-tr" },
+            { text: "我们没聊KPI，只分吃了一袋刚出炉的糖炒栗子。", pos: "pos-ml" },
+            { text: "晚风吹过湖面，有人并肩沉默就不觉得孤单。", pos: "pos-br" }
+          ],
+          november: [
+            { text: "11月6日傍晚，独自走完九溪十八涧的石阶。", pos: "pos-tl" },
+            { text: "这一年学会把焦虑拆成清单，一步一步往前走。", pos: "pos-ml" },
+            { text: "山路尽头路灯依次亮起，明年想去更大的舞台。", pos: "pos-tc" }
+          ],
+          december: [
+            { text: "12月20日深夜，在安吉天荒坪抬头看见银河。", pos: "pos-tr" },
+            { text: "28岁这一年，跌撞过也发过光，全都算数。", pos: "pos-mr" },
+            { text: "若用一词作结，我想写下——「向光而行」。", pos: "pos-bc" }
+          ],
+          constellation: [
+            { text: "六个月份的星点连成轨迹，都是走过的证明。", pos: "pos-tr" },
+            { text: "点亮任意一颗星，都能回到当时的杭州夜色。", pos: "pos-tr" }
+          ],
+          finale: [
+            { text: "岁末的钱塘江畔，第一束金色烟火升上夜空。", pos: "pos-tc" },
+            { text: "林小满，2026年度称号：烟火收集者。", pos: "pos-tc" }
+          ]
+        }
+      };
+
+      const CHAPTER_META = [
+        { key: "cover", badge: "封面 · 拾光", label: "时光碎片", meta: "序章" },
+        { key: "march", badge: "三月 · 成就感", label: "山顶日出 · 成就感", meta: "3月" },
+        { key: "may", badge: "五月 · 感恩之情", label: "清晨窗边 · 感恩之情", meta: "5月" },
+        { key: "july", badge: "七月 · 艰难时刻", label: "雨夜路灯 · 艰难时刻", meta: "7月" },
+        { key: "september", badge: "九月 · 陪伴者", label: "黄昏长椅 · 陪伴者", meta: "9月" },
+        { key: "november", badge: "十一月 · 目标与成长", label: "发光山路 · 目标与成长", meta: "11月" },
+        { key: "december", badge: "十二月 · 一年之词", label: "冬夜银河 · 一年之词", meta: "12月" },
+        { key: "constellation", badge: "情绪星轨", label: "情绪星轨", meta: "星图" },
+        { key: "finale", badge: "年度称号", label: "烟火收集者", meta: "终章" }
+      ];
+
+      const NOVEL_SENTENCES = [
+        "十二月三十一日晚上九点，杭州的江风带着一点桂花散尽后的清冽。",
+        "林小满把围巾往上拉了拉，手机屏幕还停留在团队群里刚发出的年终复盘链接上。",
+        "这一年她二十八岁，在文三路和未来科技城之间往返了三百多趟地铁。",
+        "她想起三月十八日清晨的北高峰，雾气散开时，西湖像一块刚擦亮的暖玉。",
+        "也想起五月窗台上那盆茉莉，母亲寄来的龙井在白瓷杯里舒展，把加班的疲惫冲淡了一半。",
+        "七月那场暴雨曾把她淋得很透，电脑包沉得像块石头，可十一点半雨停时，水洼里偏偏亮起了一颗星。",
+        "九月在杨公堤，周然递来剥好的糖炒栗子，两个人看着夕阳沉进湖面，什么焦虑都没说，却都松了口气。",
+        "十一月的九溪石阶很长，她一盏灯一盏灯地数着走完，忽然明白成长不过是把怕的事拆小、再走过去。",
+        "此刻钱塘江对岸腾起第一束金色烟火，在深蓝夜空里绽成细碎的星雨。",
+        "林小满笑了笑，把这一年的每一簇微光收进口袋——二十九岁，继续向光而行。"
+      ];
+
+      const prefersReduced = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      const chapters = Array.from(document.querySelectorAll(".chapter"));
+      const chapterBadge = document.getElementById("chapterBadge");
+      const stageRailFill = document.getElementById("stageRailFill");
+      const stageNodesEl = document.getElementById("stageNodes");
+      const dotsBar = document.getElementById("dotsBar");
+      const nextChapterBtn = document.getElementById("nextChapterBtn");
+      const nextBtnText = document.getElementById("nextBtnText");
+      const scrollHint = document.getElementById("scrollHint");
+      const starLoading = document.getElementById("starLoading");
+      const tocBackdrop = document.getElementById("tocBackdrop");
+      const tocList = document.getElementById("tocList");
+      const toastEl = document.getElementById("toast");
+
+      let currentChapter = 0;
+      let currentStage = 0;
+      let textReady = false;
+      let wheelLock = false;
+      let novelTimer = null;
+
+      /* 构建底部圆点与目录 */
+      function initNavigationUI() {
+        CHAPTER_META.forEach((item, idx) => {
+          const dot = document.createElement("button");
+          dot.type = "button";
+          dot.className = "nav-dot" + (idx === 0 ? " active" : "");
+          dot.setAttribute("aria-label", `跳转到 ${item.label}`);
+          dot.addEventListener("click", () => goToChapter(idx));
+          dotsBar.appendChild(dot);
+
+          const li = document.createElement("li");
+          const btn = document.createElement("button");
+          btn.type = "button";
+          btn.className = "toc-item-btn" + (idx === 0 ? " active" : "");
+          btn.innerHTML = `<span>${item.label}</span><span class="toc-item-meta">${item.meta}</span>`;
+          btn.addEventListener("click", () => {
+            closeToc();
+            goToChapter(idx);
+          });
+          li.appendChild(btn);
+          tocList.appendChild(li);
+        });
+      }
+
+      /* 渲染全部短句 DOM（在模拟 AI 数据到达后触发入场） */
+      function populateNarratives(data) {
+        Object.keys(data.chapters).forEach((key) => {
+          const container = document.querySelector(`[data-narrative="${key}"]`);
+          if (!container) return;
+          container.innerHTML = "";
+          data.chapters[key].forEach((entry, idx) => {
+            const p = document.createElement("p");
+            p.className = `narrative-line ${entry.pos}`;
+            p.dataset.stageIndex = String(idx);
+            p.textContent = entry.text;
+            container.appendChild(p);
+          });
+        });
+        textReady = true;
+        starLoading.classList.remove("active");
+        updateStageVisuals();
+      }
+
+      /* 同步当前章的阶段进度、短句显现、右侧竖条 */
+      function updateStageVisuals() {
+        const chEl = chapters[currentChapter];
+        const totalStages = Number(chEl.dataset.stages) || 2;
+        chEl.dataset.stage = String(currentStage);
+
+        // 右侧竖条
+        const ratio = (currentStage + 1) / totalStages;
+        stageRailFill.style.transform = `scaleY(${ratio})`;
+
+        stageNodesEl.innerHTML = "";
+        for (let i = 0; i < totalStages; i++) {
+          const node = document.createElement("button");
+          node.type = "button";
+          node.className = "stage-node" + (i === currentStage ? " active" : "");
+          node.setAttribute("aria-label", `第 ${i + 1} 阶段`);
+          node.addEventListener("click", () => setStage(i));
+          stageNodesEl.appendChild(node);
+        }
+
+        // 同一屏只显示当前阶段一句短句
+        if (textReady) {
+          const lines = chEl.querySelectorAll(".narrative-line");
+          lines.forEach((line, idx) => {
+            line.classList.toggle("visible", idx === currentStage);
+          });
+        }
+
+        // 下滑提示与「下一章」按钮状态
+        const isLastStage = currentStage >= totalStages - 1;
+        scrollHint.classList.toggle("hidden", isLastStage);
+        nextChapterBtn.classList.toggle("ready", isLastStage);
+        nextBtnText.textContent = currentChapter === chapters.length - 1 ? "回到封面" : "下一章";
+      }
+
+      function setStage(nextIdx) {
+        const totalStages = Number(chapters[currentChapter].dataset.stages) || 2;
+        const clamped = Math.max(0, Math.min(totalStages - 1, nextIdx));
+        if (clamped === currentStage) return;
+        currentStage = clamped;
+        updateStageVisuals();
+      }
+
+      function goToChapter(targetIdx) {
+        const total = chapters.length;
+        const next = ((targetIdx % total) + total) % total;
+        if (next === currentChapter) return;
+
+        const prevEl = chapters[currentChapter];
+        const nextEl = chapters[next];
+        const goingForward = next > currentChapter || (currentChapter === total - 1 && next === 0);
+
+        prevEl.classList.remove("active");
+        prevEl.classList.add(goingForward ? "leaving-left" : "leaving-right");
+        setTimeout(() => prevEl.classList.remove("leaving-left", "leaving-right"), 820);
+
+        currentChapter = next;
+        currentStage = 0;
+        nextEl.dataset.stage = "0";
+        nextEl.classList.add("active");
+
+        chapterBadge.textContent = CHAPTER_META[currentChapter].badge;
+        Array.from(dotsBar.children).forEach((d, i) => d.classList.toggle("active", i === currentChapter));
+        Array.from(tocList.querySelectorAll(".toc-item-btn")).forEach((b, i) => b.classList.toggle("active", i === currentChapter));
+
+        updateStageVisuals();
+        syncCanvasEngine();
+      }
+
+      /* 章节翻页与章内下滑交互 */
+      nextChapterBtn.addEventListener("click", () => {
+        if (currentChapter === chapters.length - 1) {
+          goToChapter(0);
+        } else {
+          goToChapter(currentChapter + 1);
+        }
+      });
+
+      /* 情绪星轨点击跳回对应章节 */
+      document.querySelectorAll(".constellation-node").forEach((node) => {
+        const jump = () => {
+          const target = Number(node.dataset.jump);
+          if (!Number.isNaN(target)) goToChapter(target);
+        };
+        node.addEventListener("click", jump);
+        node.addEventListener("keydown", (e) => {
+          if (e.key === "Enter" || e.key === " ") {
+            e.preventDefault();
+            jump();
+          }
+        });
+      });
+
+      /* 鼠标滚轮：章内逐段展开 */
+      window.addEventListener("wheel", (e) => {
+        if (tocBackdrop.classList.contains("open") || novelModal.classList.contains("open")) return;
+        if (wheelLock || Math.abs(e.deltaY) < 18) return;
+        wheelLock = true;
+        if (e.deltaY > 0) {
+          setStage(currentStage + 1);
+        } else {
+          setStage(currentStage - 1);
+        }
+        setTimeout(() => { wheelLock = false; }, 520);
+      }, { passive: true });
+
+      /* 手机触摸：左右滑切章，上下滑切章内阶段 */
+      let touchStartX = 0;
+      let touchStartY = 0;
+      const bookStage = document.getElementById("bookStage");
+
+      bookStage.addEventListener("touchstart", (e) => {
+        if (e.touches.length !== 1) return;
+        touchStartX = e.touches[0].clientX;
+        touchStartY = e.touches[0].clientY;
+      }, { passive: true });
+
+      bookStage.addEventListener("touchend", (e) => {
+        if (tocBackdrop.classList.contains("open") || novelModal.classList.contains("open")) return;
+        if (!e.changedTouches.length) return;
+        const dx = e.changedTouches[0].clientX - touchStartX;
+        const dy = e.changedTouches[0].clientY - touchStartY;
+        const absX = Math.abs(dx);
+        const absY = Math.abs(dy);
+
+        if (absX > 48 && absX > absY * 1.2) {
+          if (dx < 0 && currentChapter < chapters.length - 1) {
+            goToChapter(currentChapter + 1);
+          } else if (dx > 0 && currentChapter > 0) {
+            goToChapter(currentChapter - 1);
+          }
+        } else if (absY > 36 && absY > absX * 1.2) {
+          if (dy < 0) {
+            setStage(currentStage + 1);
+          } else {
+            setStage(currentStage - 1);
+          }
+        }
+      }, { passive: true });
+
+      /* 键盘左右切章，上下切阶段 */
+      window.addEventListener("keydown", (e) => {
+        if (e.key === "Escape") {
+          closeToc();
+          closeNovel();
+          return;
+        }
+        if (tocBackdrop.classList.contains("open") || novelModal.classList.contains("open")) return;
+        if (e.key === "ArrowRight") {
+          if (currentChapter < chapters.length - 1) goToChapter(currentChapter + 1);
+        } else if (e.key === "ArrowLeft") {
+          if (currentChapter > 0) goToChapter(currentChapter - 1);
+        } else if (e.key === "ArrowDown" || e.key === " ") {
+          e.preventDefault();
+          setStage(currentStage + 1);
+        } else if (e.key === "ArrowUp") {
+          e.preventDefault();
+          setStage(currentStage - 1);
+        }
+      });
+
+      /* 目录开关 */
+      function openToc() {
+        tocBackdrop.classList.add("open");
+        tocBackdrop.setAttribute("aria-hidden", "false");
+      }
+      function closeToc() {
+        tocBackdrop.classList.remove("open");
+        tocBackdrop.setAttribute("aria-hidden", "true");
+      }
+      document.getElementById("openTocBtn").addEventListener("click", openToc);
+      document.getElementById("closeTocBtn").addEventListener("click", closeToc);
+      tocBackdrop.addEventListener("click", (e) => {
+        if (e.target === tocBackdrop) closeToc();
+      });
+
+      /* 复制链接分享 */
+      let toastTimer = null;
+      function showToast(msg) {
+        toastEl.textContent = msg;
+        toastEl.classList.add("show");
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => toastEl.classList.remove("show"), 2000);
+      }
+
+      async function copyShareLink() {
+        const url = window.location.href;
+        try {
+          if (navigator.clipboard && navigator.clipboard.writeText) {
+            await navigator.clipboard.writeText(url);
+            showToast("已复制");
+            return;
+          }
+        } catch (_) {
+          // 降级到 textarea 复制
+        }
+        const area = document.createElement("textarea");
+        area.value = url;
+        area.setAttribute("readonly", "");
+        area.style.position = "fixed";
+        area.style.opacity = "0";
+        document.body.appendChild(area);
+        area.select();
+        try {
+          document.execCommand("copy");
+          showToast("已复制");
+        } catch (_) {
+          showToast("请手动复制地址栏链接");
+        }
+        document.body.removeChild(area);
+      }
+
+      document.getElementById("copyLinkTopBtn").addEventListener("click", copyShareLink);
+      document.getElementById("copyLinkEndBtn").addEventListener("click", copyShareLink);
+
+      /* 年度番外小说流式逐句输出 */
+      const novelModal = document.getElementById("novelModal");
+      const novelBody = document.getElementById("novelBody");
+      const novelStatus = document.getElementById("novelStatus");
+
+      function streamNovel() {
+        clearInterval(novelTimer);
+        novelBody.innerHTML = "";
+        novelStatus.textContent = "正在为你逐句落笔…";
+
+        const cursor = document.createElement("span");
+        cursor.className = "novel-cursor";
+        novelBody.appendChild(cursor);
+
+        if (prefersReduced) {
+          novelBody.textContent = NOVEL_SENTENCES.join("");
+          novelStatus.textContent = "已为你生成专属年度番外";
+          return;
+        }
+
+        let idx = 0;
+        novelTimer = setInterval(() => {
+          if (idx >= NOVEL_SENTENCES.length) {
+            clearInterval(novelTimer);
+            cursor.remove();
+            novelStatus.textContent = "已为你生成专属年度番外";
+            return;
+          }
+          const span = document.createElement("span");
+          span.className = "novel-sentence";
+          span.textContent = NOVEL_SENTENCES[idx];
+          novelBody.insertBefore(span, cursor);
+          novelBody.scrollTop = novelBody.scrollHeight;
+          idx++;
+        }, 580);
+      }
+
+      function openNovel() {
+        novelModal.classList.add("open");
+        novelModal.setAttribute("aria-hidden", "false");
+        streamNovel();
+      }
+
+      function closeNovel() {
+        clearInterval(novelTimer);
+        novelModal.classList.remove("open");
+        novelModal.setAttribute("aria-hidden", "true");
+      }
+
+      document.getElementById("openNovelBtn").addEventListener("click", openNovel);
+      document.getElementById("closeNovelBtn").addEventListener("click", closeNovel);
+      document.getElementById("replayNovelBtn").addEventListener("click", streamNovel);
+      novelModal.addEventListener("click", (e) => {
+        if (e.target === novelModal) closeNovel();
+      });
+
+      /* 轻量 Canvas 场景引擎：仅驱动当前激活页，非当前屏自动暂停 */
+      let rafId = null;
+      const canvasStates = new WeakMap();
+
+      function setupCanvas(canvas) {
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        const w = window.innerWidth;
+        const h = window.innerHeight;
+        canvas.width = Math.floor(w * dpr);
+        canvas.height = Math.floor(h * dpr);
+        const ctx = canvas.getContext("2d");
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        return { ctx, w, h };
+      }
+
+      function initCanvasData(canvas, type, w, h) {
+        if (type === "stars") {
+          const count = Math.min(72, Math.floor((w * h) / 9000));
+          const stars = Array.from({ length: count }, () => ({
+            x: Math.random() * w,
+            y: Math.random() * h * 0.72,
+            r: 0.7 + Math.random() * 1.5,
+            phase: Math.random() * Math.PI * 2,
+            speed: 0.008 + Math.random() * 0.014
+          }));
+          return { type, stars };
+        }
+        if (type === "rain") {
+          const drops = Array.from({ length: 85 }, () => ({
+            x: Math.random() * (w + 120),
+            y: Math.random() * h,
+            len: 14 + Math.random() * 18,
+            speed: 5 + Math.random() * 4.5,
+            alpha: 0.16 + Math.random() * 0.28
+          }));
+          return { type, drops };
+        }
+        if (type === "fireworks") {
+          return { type, particles: [], timer: 0 };
+        }
+        return null;
+      }
+
+      function spawnFirework(state, w, h) {
+        const cx = w * (0.2 + Math.random() * 0.6);
+        const cy = h * (0.16 + Math.random() * 0.28);
+        const palette = ["#ffe6a3", "#f7cf7d", "#f5b06b", "#fff5d6"];
+        const color = palette[Math.floor(Math.random() * palette.length)];
+        const count = 34;
+        for (let i = 0; i < count; i++) {
+          const angle = (Math.PI * 2 * i) / count + (Math.random() - 0.5) * 0.14;
+          const speed = 1.1 + Math.random() * 2.4;
+          state.particles.push({
+            x: cx,
+            y: cy,
+            vx: Math.cos(angle) * speed,
+            vy: Math.sin(angle) * speed,
+            life: 1,
+            decay: 0.01 + Math.random() * 0.008,
+            r: 1.2 + Math.random() * 1.4,
+            color
+          });
+        }
+      }
+
+      function drawCanvasFrame(canvas, staticOnly) {
+        const state = canvasStates.get(canvas);
+        if (!state) return;
+        const { ctx, w, h, data } = state;
+        ctx.clearRect(0, 0, w, h);
+
+        if (data.type === "stars") {
+          data.stars.forEach((s) => {
+            if (!staticOnly) s.phase += s.speed;
+            const alpha = 0.28 + 0.62 * (0.5 + 0.5 * Math.sin(s.phase));
+            ctx.beginPath();
+            ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
+            ctx.fillStyle = `rgba(255, 244, 214, ${alpha.toFixed(3)})`;
+            ctx.fill();
+          });
+        } else if (data.type === "rain") {
+          const stage = Number(chapters[3].dataset.stage) || 0;
+          const activeCount = stage === 0 ? 85 : stage === 1 ? 36 : 8;
+          ctx.lineWidth = 1;
+          for (let i = 0; i < activeCount; i++) {
+            const d = data.drops[i];
+            if (!staticOnly) {
+              d.y += d.speed;
+              d.x -= d.speed * 0.22;
+              if (d.y > h) {
+                d.y = -20;
+                d.x = Math.random() * (w + 120);
+              }
+            }
+            ctx.beginPath();
+            ctx.moveTo(d.x, d.y);
+            ctx.lineTo(d.x - d.len * 0.22, d.y + d.len);
+            ctx.strokeStyle = `rgba(218, 228, 255, ${(d.alpha * (stage === 2 ? 0.5 : 1)).toFixed(3)})`;
+            ctx.stroke();
+          }
+        } else if (data.type === "fireworks") {
+          const stage = Number(chapters[8].dataset.stage) || 0;
+          if (staticOnly) {
+            if (data.particles.length === 0) {
+              spawnFirework(data, w, h);
+              spawnFirework(data, w, h);
+            }
+            data.particles.forEach((p) => {
+              ctx.beginPath();
+              ctx.arc(p.x + p.vx * 18, p.y + p.vy * 18, p.r, 0, Math.PI * 2);
+              ctx.fillStyle = p.color;
+              ctx.globalAlpha = 0.72;
+              ctx.fill();
+            });
+            ctx.globalAlpha = 1;
+            return;
+          }
+          data.timer++;
+          const interval = stage === 1 ? 58 : 110;
+          if (data.timer >= interval || data.particles.length === 0) {
+            data.timer = 0;
+            spawnFirework(data, w, h);
+          }
+          for (let i = data.particles.length - 1; i >= 0; i--) {
+            const p = data.particles[i];
+            p.x += p.vx;
+            p.y += p.vy;
+            p.vy += 0.022;
+            p.vx *= 0.985;
+            p.life -= p.decay;
+            if (p.life <= 0) {
+              data.particles.splice(i, 1);
+              continue;
+            }
+            ctx.beginPath();
+            ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+            ctx.fillStyle = p.color;
+            ctx.globalAlpha = Math.max(0, p.life);
+            ctx.fill();
+          }
+          ctx.globalAlpha = 1;
+        }
+      }
+
+      function syncCanvasEngine() {
+        if (rafId) {
+          cancelAnimationFrame(rafId);
+          rafId = null;
+        }
+        const activeCanvas = chapters[currentChapter].querySelector(".scene-canvas");
+        if (!activeCanvas) return;
+
+        const { ctx, w, h } = setupCanvas(activeCanvas);
+        const type = activeCanvas.dataset.canvas;
+        const existing = canvasStates.get(activeCanvas);
+        const data = existing && existing.w === w && existing.h === h
+          ? existing.data
+          : initCanvasData(activeCanvas, type, w, h);
+        canvasStates.set(activeCanvas, { ctx, w, h, data });
+
+        if (prefersReduced) {
+          drawCanvasFrame(activeCanvas, true);
+          return;
+        }
+
+        const loop = () => {
+          drawCanvasFrame(activeCanvas, false);
+          rafId = requestAnimationFrame(loop);
+        };
+        rafId = requestAnimationFrame(loop);
+      }
+
+      window.addEventListener("resize", () => {
+        syncCanvasEngine();
+      });
+
+      /* 启动：先出场景和题字，文字未到达时星点呼吸，到达后按阶段入场 */
+      initNavigationUI();
+      updateStageVisuals();
+      syncCanvasEngine();
+
+      setTimeout(() => {
+        populateNarratives(ANNUAL_STORY_DATA);
+      }, prefersReduced ? 0 : 750);
+    })();
+  </script>
+</body>
+</html>
