@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { AlbumContent } from "@/lib/questions";
+import { getSceneArt } from "@/components/illustrations";
 
 interface StreamingAlbumViewProps {
   albumId: string;
@@ -29,6 +30,9 @@ export function StreamingAlbumView({
   const [content, setContent] = useState<AlbumContent>(initialContent);
   const [done, setDone] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const heroArt = getSceneArt(
+    heroImageUrl.replace(/^\/scenes\//, "").replace(/\.webp$/, "")
+  );
 
   useEffect(() => {
     let cancelled = false;
@@ -96,11 +100,7 @@ export function StreamingAlbumView({
         <div
           className={`relative aspect-[16/10] w-full overflow-hidden rounded-lg bg-gradient-to-br from-[#0f172a] via-[#1e1b4b] to-[#134e4a] ${frameClass}`}
         >
-          <img
-            src={heroImageUrl}
-            alt=""
-            className="h-full w-full object-cover object-center"
-          />
+          {heroArt && <heroArt.Component />}
           <div className="absolute inset-0 bg-gradient-to-t from-black/75 via-black/25 to-transparent" />
           <div className="absolute inset-0 flex flex-col items-center justify-end px-6 pb-6 text-center sm:pb-12">
             <p className="text-[11px] tracking-[0.45em] text-white/80">
@@ -143,6 +143,7 @@ export function StreamingAlbumView({
       <div className="grid gap-6 sm:grid-cols-2">
         {content.scenes.map((scene, idx) => {
           const sceneId = scenePool[idx % Math.max(1, scenePool.length)] ?? "city-night";
+          const art = getSceneArt(sceneId);
           return (
             <article
               key={idx}
@@ -153,11 +154,7 @@ export function StreamingAlbumView({
               }`}
             >
               <div className="relative aspect-[16/10] w-full overflow-hidden rounded-xl bg-gradient-to-br from-[#0f172a] via-[#1e1b4b] to-[#134e4a]">
-                <img
-                  src={`/scenes/${sceneId}.webp`}
-                  alt={scene.title}
-                  className="h-full w-full object-cover object-center"
-                />
+                {art && <art.Component />}
               </div>
               <div className="space-y-1.5 p-3">
                 <p className={`font-mono text-[11px] tracking-widest ${accentTextClass}`}>
