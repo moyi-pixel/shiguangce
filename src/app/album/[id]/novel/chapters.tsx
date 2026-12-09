@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { UnlockButton } from "@/components/UnlockButton";
+import { BookFlipReader } from "@/components/BookFlipReader";
 
 interface ApiChapter {
   title: string;
@@ -25,6 +26,7 @@ export function NovelChapters({
   const [novel, setNovel] = useState<ApiNovel | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
+  const [readMode, setReadMode] = useState<"scroll" | "flip">("scroll");
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -99,29 +101,66 @@ export function NovelChapters({
           共 {novel.chapters.length} 章 ·{" "}
           {paid ? "已解锁全本" : `免费试读前 ${unlockedChapters.length} 章`}
         </p>
+        <div className="pt-2">
+          <div className="inline-flex rounded-full border border-white/15 bg-black/35 p-1">
+            <button
+              type="button"
+              onClick={() => setReadMode("scroll")}
+              className={`rounded-full px-4 py-1.5 text-xs font-medium transition ${
+                readMode === "scroll"
+                  ? "bg-gradient-to-r from-orange-500 to-amber-500 text-white shadow-sm"
+                  : "text-zinc-300 hover:text-white"
+              }`}
+            >
+              滚动阅读
+            </button>
+            <button
+              type="button"
+              onClick={() => setReadMode("flip")}
+              className={`rounded-full px-4 py-1.5 text-xs font-medium transition ${
+                readMode === "flip"
+                  ? "bg-gradient-to-r from-orange-500 to-amber-500 text-white shadow-sm"
+                  : "text-zinc-300 hover:text-white"
+              }`}
+            >
+              翻书模式
+            </button>
+          </div>
+        </div>
       </div>
 
-      {/* 已开放章节全文直接铺满夜空画布 */}
-      <div className="space-y-14">
-        {unlockedChapters.map((c, i) => (
-          <article key={i} className="space-y-4">
-            <div className="space-y-1">
-              <p className="font-mono text-[11px] tracking-widest text-amber-300/80">
-                CHAPTER {String(i + 1).padStart(2, "0")}
-              </p>
-              <h3 className="text-xl font-bold tracking-tight text-white">
-                {c.title}
-              </h3>
-            </div>
-            <div className="space-y-5 text-[16px] leading-8 text-zinc-100/90 drop-shadow-[0_1px_2px_rgba(0,0,0,0.6)]">
-              {(c.text ?? "").split(/\n{2,}/).map((para, idx) => (
-                <p key={idx} className="indent-8">
-                  {para.trim()}
+      {readMode === "flip" ? (
+        <BookFlipReader
+          title={novel.title}
+          hook={novel.hook}
+          chapters={novel.chapters}
+        />
+      ) : (
+        <div className="space-y-14">
+          {unlockedChapters.map((c, i) => (
+            <article key={i} className="space-y-4">
+              <div className="space-y-1">
+                <p className="font-mono text-[11px] tracking-widest text-amber-300/80">
+                  CHAPTER {String(i + 1).padStart(2, "0")}
                 </p>
-              ))}
-            </div>
-          </article>
-        ))}
+                <h3 className="text-xl font-bold tracking-tight text-white">
+                  {c.title}
+                </h3>
+              </div>
+              <div className="space-y-5 text-[16px] leading-8 text-zinc-100/90 drop-shadow-[0_1px_2px_rgba(0,0,0,0.6)]">
+                {(c.text ?? "").split(/\n{2,}/).map((para, idx) => (
+                  <p key={idx} className="indent-8">
+                    {para.trim()}
+                  </p>
+                ))}
+              </div>
+            </article>
+          ))}
+        </div>
+      )}
+
+      {/* 已开放章节读完后的解锁入口（两种阅读模式共享，支付逻辑零改动） */}
+      <div className="space-y-14">
 
         {/* 读者读完前两章往下滑到这里，才出现后续章节目录与解锁入口 */}
         {lockedChapters.length > 0 && (
